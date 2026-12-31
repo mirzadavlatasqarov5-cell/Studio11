@@ -1,0 +1,3520 @@
+<!DOCTYPE html>
+<html lang="uz" class=""><head><script>(function(){
+function slug(s){
+  try{return s.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu,'').replace(/\s+/g,'-');}
+  catch(e){return s.trim().toLowerCase().replace(/[^a-z0-9\s_-]/g,'').replace(/\s+/g,'-');}
+}
+function findHashTarget(hash){
+  if(!hash||hash==='#')return null;
+  var raw=hash.charAt(0)==='#'?hash.slice(1):hash;
+  var dec=raw;
+  try{dec=decodeURIComponent(raw);}catch(e){}
+  var el=document.getElementById(raw)||document.getElementById(dec);
+  if(el)return el;
+  try{
+    if(typeof CSS!=='undefined'&&CSS.escape){
+      el=document.querySelector('[name="'+CSS.escape(raw)+'"]')||
+         document.querySelector('[name="'+CSS.escape(dec)+'"]');
+    }else{
+      var named=document.getElementsByName(raw);
+      if(named&&named.length>0)return named[0];
+    }
+  }catch(e){}
+  if(el)return el;
+  var targetSlug=slug(dec);
+  if(targetSlug){
+    var headings=document.querySelectorAll('h1,h2,h3,h4,h5,h6');
+    for(var i=0;i<headings.length;i++){
+      if(slug(headings[i].textContent||'')===targetSlug)return headings[i];
+    }
+  }
+  return null;
+}
+function getInPageHash(a,href){
+  if(href.charAt(0)==='#')return href;
+  try{
+    var u=new URL(href,window.location.href);
+    if(u.hash&&u.origin===window.location.origin&&u.pathname===window.location.pathname){
+      return u.hash;
+    }
+  }catch(e){}
+  return null;
+}
+function findAnchor(target){
+  var el=target instanceof Element?target:(target&&target.parentElement?target.parentElement:null);
+  return el&&typeof el.closest==='function'?el.closest('a'):null;
+}
+function configureAnchor(a){
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  if(getInPageHash(a,href)!==null)return;
+  var t=a.getAttribute('target');
+  if(!t||t.toLowerCase()!=='_blank'){a.setAttribute('target','_blank');}
+  if(!a.getAttribute('rel')){a.setAttribute('rel','noopener noreferrer');}
+}
+function configureAllAnchors(){
+  var anchors=document.querySelectorAll('a[href]');
+  for(var i=0;i<anchors.length;i++){configureAnchor(anchors[i]);}
+}
+function postOpenLink(rawUrl){
+  if(typeof rawUrl!=='string'||!rawUrl)return false;
+  try{
+    var u=new URL(rawUrl,document.baseURI);
+    if(u.protocol!=='http:'&&u.protocol!=='https:')return false;
+    window.parent.postMessage({'type':'robinCanvasOpenLink','url':u.href},'*');
+    return true;
+  }catch(e){return false;}
+}
+var nativeOpen=window.open;
+window.open=function(url){
+  if(url!==undefined&&url!==null&&postOpenLink(String(url)))return null;
+  return nativeOpen.apply(window,arguments);
+};
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',configureAllAnchors,{once:true});
+}else{
+  configureAllAnchors();
+}
+document.addEventListener('click',function(event){
+  var a=findAnchor(event.target);
+  if(a)configureAnchor(a);
+},{capture:true});
+document.addEventListener('click',function(event){
+  if(event.defaultPrevented)return;
+  var a=findAnchor(event.target);
+  if(!a)return;
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  var hash=getInPageHash(a,href);
+  if(hash===null){
+    if(postOpenLink(a.href))event.preventDefault();
+    return;
+  }
+  event.preventDefault();
+  if(hash==='#'){window.scrollTo({top:0,behavior:'smooth'});return;}
+  var targetEl=findHashTarget(hash);
+  if(targetEl){targetEl.scrollIntoView({behavior:'smooth',block:'start'});}
+});
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Suno Studiya — O'zbekcha She'r va Promt Studiyasi</title>
+  <style>
+    /* ============================================================
+       DESIGN TOKENS — Music Studio (Slate / Indigo / Emerald)
+       ============================================================ */
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #e2e8f0;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --primary-text: #3730a3;
+      --emerald: #059669;
+      --emerald-soft: #d1fae5;
+      --emerald-text: #065f46;
+      --emerald-border: #6ee7b7;
+      --rose: #e11d48;
+      --rose-soft: #ffe4e6;
+      --rose-text: #9f1239;
+      --rose-border: #fda4af;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --amber-text: #92400e;
+      --amber-border: #fcd34d;
+      --shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14);
+      --radius: 16px;
+      --radius-sm: 11px;
+    }
+
+    html.dark {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --surface-3: #334155;
+      --border: #334155;
+      --border-soft: #1f2937;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #818cf8;
+      --primary-soft: rgba(99, 102, 241, 0.18);
+      --primary-text: #c7d2fe;
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+      --emerald-text: #6ee7b7;
+      --emerald-border: rgba(16, 185, 129, 0.45);
+      --rose: #fb7185;
+      --rose-soft: rgba(244, 63, 94, 0.16);
+      --rose-text: #fda4af;
+      --rose-border: rgba(244, 63, 94, 0.45);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --amber-text: #fcd34d;
+      --amber-border: rgba(245, 158, 11, 0.45);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input, select, textarea, a {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+    }
+
+    .hidden { display: none !important; }
+    @media (max-width: 520px) { .hide-xs { display: none; } }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-soft);
+      box-shadow: var(--shadow);
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), #059669);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    }
+    .brand-text { min-width: 0; }
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: nowrap;
+    }
+    .brand-text h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .brand-badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      white-space: nowrap;
+    }
+    .brand-text p {
+      margin: 0;
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 42px;
+      padding: 8px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      user-select: none;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:hover { border-color: var(--primary); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    .btn-emerald {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #ffffff;
+    }
+    .btn-emerald-soft {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      color: var(--emerald-text);
+    }
+    .btn-soft {
+      background: var(--primary-soft);
+      border-color: transparent;
+      color: var(--primary-text);
+    }
+    .btn-rose-soft {
+      background: var(--rose-soft);
+      border-color: var(--rose-border);
+      color: var(--rose-text);
+    }
+    .btn-amber-soft {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+      color: var(--amber-text);
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 10px;
+    }
+    .btn-xs {
+      min-height: 28px;
+      padding: 3px 8px;
+      font-size: 11px;
+      border-radius: 8px;
+    }
+    .btn-icon {
+      width: 42px;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom, 16px));
+    }
+
+    .info-banner {
+      background: var(--amber-soft);
+      color: var(--amber-text);
+      border: 1px solid var(--amber-border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .presets-bar-wrap { margin-bottom: 12px; }
+    .presets-bar-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .presets-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+    }
+    .preset-pill {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      min-height: 46px;
+      padding: 7px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-soft);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .preset-pill:hover { border-color: var(--primary); }
+    .preset-pill.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-text);
+    }
+    .preset-pill-name {
+      font-size: 12.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .preset-pill-sub {
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .preset-pill.active .preset-pill-sub {
+      color: var(--primary-text);
+      opacity: 0.85;
+    }
+
+    .desktop-tabs {
+      display: none;
+      gap: 6px;
+      background: var(--surface-3);
+      padding: 5px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+    .desktop-tab-btn {
+      flex: 1;
+      min-height: 42px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .desktop-tab-btn.active {
+      background: var(--surface);
+      color: var(--primary-text);
+      box-shadow: var(--shadow);
+    }
+
+    .layout-grid { display: block; }
+    @media (min-width: 901px) {
+      .container { padding: 18px 20px 40px 20px; }
+      .mobile-nav { display: none !important; }
+      .desktop-tabs { display: flex; }
+      .layout-grid {
+        display: grid;
+        grid-template-columns: 1.18fr 0.82fr;
+        gap: 18px;
+        align-items: start;
+      }
+      .result-column {
+        position: sticky;
+        top: 76px;
+        max-height: calc(100vh - 92px);
+        overflow-y: auto;
+        padding-right: 2px;
+      }
+    }
+
+    .mobile-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: var(--surface);
+      border-top: 1px solid var(--border-soft);
+      padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 12px)) 8px;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      z-index: 9999;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.12);
+      transform: translateZ(0);
+    }
+    .nav-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 50px;
+      border-radius: 12px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary-text);
+    }
+    .nav-badge {
+      position: absolute;
+      top: 4px;
+      right: 14%;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--emerald);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pulse-dot {
+      position: absolute;
+      top: 7px;
+      right: 22%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 0 2px var(--surface);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .card-highlight {
+      border: 1.5px solid var(--primary);
+      background: linear-gradient(180deg, var(--primary-soft) 0%, var(--surface) 44%);
+    }
+    .card-title {
+      margin: 0 0 3px 0;
+      font-size: 15.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .card-sub {
+      margin: 0 0 11px 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .section-divider {
+      border: 0;
+      border-top: 1px solid var(--border-soft);
+      margin: 14px 0;
+    }
+
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border-soft);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--emerald-soft); border-color: var(--emerald-border); color: var(--emerald-text); }
+    .badge-warn { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber-text); }
+    .badge-danger { background: var(--rose-soft); border-color: var(--rose-border); color: var(--rose-text); }
+    .badge-primary { background: var(--primary-soft); border-color: transparent; color: var(--primary-text); }
+
+    .input, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+      -webkit-user-select: text;
+      user-select: text;
+      touch-action: manipulation;
+    }
+    .input:focus, .textarea:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+    .textarea { resize: vertical; line-height: 1.5; }
+    .textarea-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+    }
+    .input-row .input { flex: 1; min-width: 0; }
+    .helper-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin: 5px 0 0 0;
+    }
+
+    .suggestions-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 8px;
+    }
+    @media (min-width: 520px) {
+      .actions-grid-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .chips-group-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 10px 0 6px 0;
+    }
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 36px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      user-select: none;
+    }
+    .chip:hover { border-color: var(--primary); }
+    .chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    .chip-sm {
+      min-height: 31px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      border-radius: 10px;
+    }
+    .chip-emerald {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      color: var(--emerald-text);
+    }
+    .chip-rose {
+      background: var(--rose-soft);
+      border-color: var(--rose-border);
+      color: var(--rose-text);
+    }
+    .chip-act-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0,0,0,0.08);
+      color: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0;
+      line-height: 1;
+    }
+    html.dark .chip-act-btn { background: rgba(255,255,255,0.12); }
+
+    .voice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 560px) {
+      .voice-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .voice-card {
+      text-align: left;
+      padding: 10px 11px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-soft);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .voice-card:hover { border-color: var(--primary); }
+    .voice-card.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-text);
+    }
+    .voice-card-title { font-size: 12.5px; font-weight: 800; }
+    .voice-card-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .voice-card.active .voice-card-sub { color: var(--primary-text); opacity: 0.85; }
+
+    .vocal-profile-box {
+      margin-top: 12px;
+      padding: 10px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: var(--surface-2);
+    }
+    .vocal-preset-grid {
+      display: grid;
+      grid-template-columns: repeat(1, 1fr);
+      gap: 6px;
+      margin-top: 7px;
+    }
+    @media (min-width: 560px) {
+      .vocal-preset-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .vocal-preset-btn {
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .vocal-preset-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .vocal-preset-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--primary-text);
+    }
+    .vocal-preset-desc {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .range-wrap { padding: 4px 0; }
+    .range-wrap input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      height: 6px;
+      cursor: pointer;
+    }
+    .duration-status {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border-soft);
+      background: var(--surface-2);
+    }
+    .duration-status.ok {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      color: var(--emerald-text);
+    }
+    .duration-status.warn {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+      color: var(--amber-text);
+    }
+
+    .inst-summary-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (min-width: 600px) {
+      .inst-summary-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .inst-summary-box {
+      border-radius: 12px;
+      padding: 10px;
+      border: 1px solid var(--border-soft);
+      background: var(--surface-2);
+    }
+    .inst-summary-box.active-box {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+    }
+    .inst-summary-box.exclude-box {
+      background: var(--rose-soft);
+      border-color: var(--rose-border);
+    }
+    .inst-grid {
+      display: grid;
+      grid-template-columns: repeat(1, 1fr);
+      gap: 6px;
+    }
+    @media (min-width: 480px) {
+      .inst-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .inst-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px 6px 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border-soft);
+      background: var(--surface-2);
+      transition: all 0.14s ease;
+    }
+    .inst-row.is-active {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+    }
+    .inst-row.is-excluded {
+      background: var(--rose-soft);
+      border-color: var(--rose-border);
+    }
+    .inst-row.is-excluded .inst-uz {
+      text-decoration: line-through;
+      opacity: 0.85;
+    }
+    .inst-info { min-width: 0; flex: 1; }
+    .inst-uz {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .inst-en {
+      font-size: 10.5px;
+      color: var(--muted);
+      line-height: 1.2;
+    }
+    .inst-btns {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .inst-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      transition: all 0.12s ease;
+    }
+    .inst-btn.add.on {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #ffffff;
+    }
+    .inst-btn.rem.on {
+      background: var(--rose);
+      border-color: var(--rose);
+      color: #ffffff;
+    }
+
+    .mod-log {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      color: var(--emerald-text);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .variant-card {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: var(--surface);
+      padding: 9px 10px;
+      margin-top: 8px;
+    }
+    .variant-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      color: var(--text);
+      margin-bottom: 7px;
+      word-break: break-word;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    @media (min-width: 560px) {
+      .two-col { grid-template-columns: 1fr 1fr; }
+    }
+    .toggle-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: var(--surface-2);
+      cursor: pointer;
+    }
+    .toggle-box input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+    .toggle-title { font-size: 13px; font-weight: 700; line-height: 1.25; }
+    .toggle-desc { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+
+    .limit-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      background: var(--surface-3);
+      border-radius: 12px;
+    }
+    .limit-btn {
+      min-height: 36px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .limit-btn.active {
+      background: var(--surface);
+      color: var(--primary-text);
+      box-shadow: var(--shadow);
+    }
+
+    .summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .out-card {
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      background: var(--surface-2);
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .out-card-primary {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .out-card-rose {
+      border-color: var(--rose-border);
+      background: var(--rose-soft);
+    }
+
+    details.collapse-box {
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      background: var(--surface-2);
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+    details.collapse-box summary {
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--primary-text);
+    }
+    .guide-list {
+      margin: 8px 0 6px 0;
+      padding-left: 18px;
+      font-size: 12.5px;
+    }
+    .guide-list li { margin-bottom: 5px; }
+
+    .draft-item {
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      background: var(--surface-2);
+      padding: 11px 12px;
+      margin-bottom: 9px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .draft-info { min-width: 0; flex: 1; }
+    .draft-title { font-weight: 800; font-size: 14px; margin: 0 0 4px 0; }
+    .draft-meta { display: flex; flex-wrap: wrap; gap: 5px; font-size: 11px; color: var(--muted); align-items: center; }
+    .draft-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+    .empty-box {
+      text-align: center;
+      padding: 22px 12px;
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(82px + env(safe-area-inset-bottom, 12px));
+      transform: translateX(-50%) translateY(16px);
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 15px;
+      border-radius: 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      z-index: 95;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      max-width: 92vw;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+    @media (min-width: 901px) { .toast { bottom: 22px; } }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+    .toast a { color: #6ee7b7; text-decoration: underline; font-weight: 700; white-space: nowrap; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      z-index: 85;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 540px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      padding: 16px;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .modal-head h3 { margin: 0; font-size: 16px; font-weight: 800; }
+
+    .transfer-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      padding: 4px;
+      background: var(--surface-3);
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+    .transfer-tab {
+      min-height: 36px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+    .transfer-tab.active {
+      background: var(--surface);
+      color: var(--primary-text);
+      box-shadow: var(--shadow);
+    }
+    .bookmarklet-box {
+      border: 1.5px dashed var(--primary);
+      background: var(--primary-soft);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .bookmarklet-drag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), #059669);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 13.5px;
+      text-decoration: none;
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28);
+      cursor: grab;
+      user-select: none;
+    }
+    .seq-bar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(82px + env(safe-area-inset-bottom, 12px));
+      transform: translateX(-50%);
+      width: min(94vw, 520px);
+      background: var(--surface);
+      border: 1.5px solid var(--primary);
+      border-radius: 16px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow-lg);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    @media (min-width: 901px) {
+      .seq-bar { bottom: 20px; }
+    }
+    .seq-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .seq-dots {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .seq-dot {
+      border: 1px solid var(--border-soft);
+      background: var(--surface-2);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 4px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+    .seq-dot.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-text);
+    }
+    .seq-dot.done {
+      border-color: var(--emerald-border);
+      background: var(--emerald-soft);
+      color: var(--emerald-text);
+    }
+    .seq-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEADER -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>Suno Studiya</h1>
+            <span class="brand-badge">PRO v5</span>
+          </div>
+          <p>O'zbekcha she'r, ovoz xarakteri va promt studiyasi</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnOpenDownload" type="button" class="btn btn-emerald-soft btn-sm" aria-label="Ilovani index.html qilib saqlash" title="Ilovani saqlash (index.html)">⬇<span class="hide-xs"> index.html</span></button>
+        <button id="btnOpenGuide" type="button" class="btn btn-sm" aria-label="Yo'riqnoma" title="Yo'riqnoma">?<span class="hide-xs"> Yo'riqnoma</span></button>
+        <button id="btnTheme" type="button" class="btn btn-icon" aria-label="Kun yoki tun rejimi" title="Kun / Tun">
+          <svg id="themeIconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg id="themeIconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="hidden">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="storageNotice" class="info-banner hidden">
+      <span>ℹ️</span>
+      <span>Brauzer xotirasi (<code>localStorage</code>) cheklangan — qoralamalarni yo'qotmaslik uchun <strong>Saqlangan → .json Eksport</strong> tugmasidan foydalaning.</span>
+    </div>
+
+    <section class="presets-bar-wrap" aria-label="Tezkor andozalar">
+      <div class="presets-bar-label">
+        <span>⚡ Tezkor andozalar (7 ta)</span>
+        <span style="font-weight:600;text-transform:none;letter-spacing:0;">Bir bosishda barcha sozlamalar</span>
+      </div>
+      <div id="presetsBar" class="presets-scroll"></div>
+    </section>
+
+    <nav class="desktop-tabs" aria-label="Asosiy bo'limlar">
+      <button type="button" class="desktop-tab-btn active" data-tab="sher">1. She'r</button>
+      <button type="button" class="desktop-tab-btn" data-tab="uslub">2. Uslub, Ovoz &amp; Cholg'ular</button>
+      <button type="button" class="desktop-tab-btn" data-tab="saqlangan">3. Saqlangan (<span id="draftCountDesktop">0</span>)</button>
+    </nav>
+
+    <div class="layout-grid">
+      <div class="left-column">
+
+        <!-- TAB 1: SHE'R -->
+        <section id="panel-sher" class="tab-panel">
+          <div class="card">
+            <div class="field">
+              <div class="field-header">
+                <label class="label" for="titleInput">Qo'shiq nomi (Title)</label>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button id="btnClearTitle" type="button" class="btn btn-xs" title="Nomni tozalash">×</button>
+                  <button id="btnSuggestTitles" type="button" class="btn btn-amber-soft btn-xs">✨ Nom tavsiya etish</button>
+                </div>
+              </div>
+              <input id="titleInput" type="text" class="input" placeholder="Masalan: Bahor nafasi">
+              <div id="titleSuggestions" class="suggestions-wrap hidden"></div>
+            </div>
+
+            <div class="field">
+              <div class="field-header">
+                <label class="label" for="lyricsInput">She'r matni</label>
+                <div id="lyricsStats" style="display:flex;gap:5px;flex-wrap:wrap;">
+                  <span id="statLines" class="badge">8 qator</span>
+                  <span id="statWords" class="badge">34 so'z</span>
+                  <span id="statEstDur" class="badge badge-primary">~0:38</span>
+                </div>
+              </div>
+
+              <div class="toolbar">
+                <button id="btnClearLyrics" type="button" class="btn btn-rose-soft btn-sm">🗑 Tozalash</button>
+                <button id="btnUndoLyrics" type="button" class="btn btn-amber-soft btn-sm hidden">↩ Qaytarish</button>
+                <button id="btnPasteLyrics" type="button" class="btn btn-soft btn-sm">📋 Joylash</button>
+                <label class="btn btn-sm" style="margin:0;">
+                  📄 .txt yuklash
+                  <input id="importTxtFile" type="file" accept=".txt,text/plain" class="hidden">
+                </label>
+              </div>
+
+              <textarea id="lyricsInput" class="textarea" rows="11" placeholder="O'z she'ringizni shu yerga yozing yoki «📋 Joylash» tugmasini bosing..."></textarea>
+
+              <div class="actions-grid actions-grid-3">
+                <button id="btnCyrToLat" type="button" class="btn btn-sm">Kirill → Lotin</button>
+                <button id="btnCleanText" type="button" class="btn btn-sm">Imloni tozalash</button>
+                <button id="btnAutoTag" type="button" class="btn btn-primary btn-sm">Avto-teglash</button>
+              </div>
+
+              <div class="chips-group-label">Tezkor bo'lim va vokal teglari (kursor joyiga qo'shiladi):</div>
+              <div id="sectionTagChips" class="chips-wrap"></div>
+
+              <div style="margin-top:14px;">
+                <button id="btnGoUslub" type="button" class="btn btn-primary" style="width:100%;">Uslub, ovoz va cholg'ularni sozlash →</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: USLUB & CHOLG'ULAR -->
+        <section id="panel-uslub" class="tab-panel hidden">
+
+          <!-- PROMPT MODIFICATION REQUESTS -->
+          <div class="card card-highlight">
+            <h2 class="card-title">✨ Promtni o'zgartirish bo'yicha so'rovlar</h2>
+            <p class="card-sub">O'zbekcha yozing — tizim ovoz xarakteri, cholg'u, uslub, vaqt va BPM ni avtomatik o'zgartiradi.</p>
+            <div class="input-row">
+              <input id="modInput" type="text" class="input" placeholder="Masalan: chuqur bariton, xalqona ohang, doira olib tashla, 2:30">
+              <button id="btnApplyMod" type="button" class="btn btn-primary btn-sm" style="white-space:nowrap;">So'rovni qo'llash</button>
+            </div>
+            <div id="modLog" class="mod-log hidden">
+              <span id="modLogText"></span>
+              <button id="btnUndoMod" type="button" class="btn btn-xs">↩ Oxirgi o'zgarishni bekor qilish</button>
+            </div>
+            <div class="chips-group-label">Bir bosishda tezkor o'zgartirish:</div>
+            <div id="quickModChips" class="chips-wrap"></div>
+            <div id="variantsContainer" class="hidden" style="margin-top:10px;"></div>
+          </div>
+
+          <!-- VOICE TYPE, TIMBRE & VOCAL CHARACTER PROFILES -->
+          <div class="card">
+            <h2 class="card-title">🎤 Ovoz turi, tembri va vokal xarakteri</h2>
+            <p class="card-sub">Xonanda nomini yozmasdan, uning ovoz xarakteri va ijro uslubini aniq tasvirlang (Suno qoidalariga 100% mos).</p>
+            <div id="voiceTypeGrid" class="voice-grid"></div>
+            <div class="chips-group-label">Ovoz xarakteri va tembri (bir nechta tanlash mumkin):</div>
+            <div id="timbreChips" class="chips-wrap"></div>
+
+            <div class="vocal-profile-box">
+              <div class="label" style="font-size:12px;">✨ Tayyor vokal xarakter shablonlari (bir bosishda qo'llash):</div>
+              <div id="vocalPresetsGrid" class="vocal-preset-grid"></div>
+            </div>
+          </div>
+
+          <!-- GENRE, MOOD & TEMPO -->
+          <div class="card">
+            <div class="field-header">
+              <h2 class="card-title" style="margin:0;">🎵 Qo'shiq uslubi (Janr), Kayfiyat va Temp</h2>
+              <span id="genreCountBadge" class="badge badge-primary">1/2</span>
+            </div>
+            <div id="genreChips" class="chips-wrap" style="margin-top:8px;"></div>
+
+            <div class="field" style="margin-top:10px;">
+              <div class="input-row">
+                <input id="customStyleInput" type="text" class="input" placeholder="O'zingizning uslubingizni qo'shing (masalan: jazz, bolalar qo'shig'i)">
+                <button id="btnAddCustomStyle" type="button" class="btn btn-soft btn-sm" style="white-space:nowrap;">+ Qo'shish</button>
+              </div>
+              <div id="customStyleChips" class="chips-wrap" style="margin-top:6px;"></div>
+            </div>
+
+            <hr class="section-divider">
+
+            <div class="field">
+              <span class="label">Kayfiyat (Mood):</span>
+              <div id="moodChips" class="chips-wrap" style="margin-top:6px;"></div>
+            </div>
+
+            <div class="field" style="margin-top:12px;">
+              <div class="field-header">
+                <label class="label" for="bpmSlider">Temp (BPM)</label>
+                <span id="bpmBadge" class="badge badge-ok">120 BPM</span>
+              </div>
+              <div class="range-wrap">
+                <input id="bpmSlider" type="range" min="60" max="160" value="120">
+              </div>
+              <div class="chips-wrap" style="margin-top:4px;">
+                <button type="button" class="chip chip-sm" data-bpm="78">Sokin 78</button>
+                <button type="button" class="chip chip-sm" data-bpm="96">O'rtacha 96</button>
+                <button type="button" class="chip chip-sm" data-bpm="118">Jonli 118</button>
+                <button type="button" class="chip chip-sm" data-bpm="128">Sho'x 128</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- DURATION -->
+          <div class="card">
+            <div class="field-header">
+              <h2 class="card-title" style="margin:0;">⏱ Qo'shiq ijro etish vaqti</h2>
+              <span id="durationBadge" class="badge badge-primary">2:30 • ~2.5 daqiqa</span>
+            </div>
+            <p class="card-sub">Maqsadli ijro vaqtini belgilang — promt va matn hajmi tahlili avtomatik yangilanadi.</p>
+            <div id="durationPills" class="chips-wrap" style="margin-bottom:8px;"></div>
+            <div class="range-wrap">
+              <input id="durationSlider" type="range" min="60" max="300" step="15" value="150">
+            </div>
+            <div id="durationStatus" class="duration-status warn">⚠ Matn biroz qisqa (34 so'z ≈ 0:38).</div>
+          </div>
+
+          <!-- INSTRUMENTS ADD & REMOVE -->
+          <div class="card">
+            <h2 class="card-title">🪕 Cholg'u asboblari (Qo'shish / Olib tashlash)</h2>
+            <p class="card-sub"><strong>+</strong> tugmasi cholg'uni qo'shadi (Style ichiga kiradi), <strong>−</strong> tugmasi taqiqlaydi (Exclude: <code>no ...</code>).</p>
+
+            <div class="inst-summary-grid">
+              <div class="inst-summary-box active-box">
+                <div class="field-header" style="margin-bottom:6px;">
+                  <span class="label" style="font-size:12px;color:var(--emerald-text);">✓ Qo'shilgan cholg'ular (<span id="activeInstCount">4</span>)</span>
+                  <button id="btnClearActiveInst" type="button" class="btn btn-xs">Barchasini tozalash</button>
+                </div>
+                <div id="activeInstChips" class="chips-wrap"></div>
+              </div>
+              <div class="inst-summary-box exclude-box">
+                <div class="field-header" style="margin-bottom:6px;">
+                  <span class="label" style="font-size:12px;color:var(--rose-text);">⊘ Olib tashlangan (<span id="exclInstCount">0</span>)</span>
+                  <button id="btnClearExclInst" type="button" class="btn btn-xs">Taqiqlanganlarni tozalash</button>
+                </div>
+                <div id="exclInstChips" class="chips-wrap"></div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="label" for="customInstInput">Yangi cholg'u nomi (ro'yxatda yo'q bo'lsa):</label>
+              <div class="input-row" style="margin-top:6px;">
+                <input id="customInstInput" type="text" class="input" placeholder="Masalan: dambira, bongo, saksafon...">
+                <button id="btnAddCustomInst" type="button" class="btn btn-emerald-soft btn-sm" style="white-space:nowrap;">+ Qo'shish</button>
+                <button id="btnExclCustomInst" type="button" class="btn btn-rose-soft btn-sm" style="white-space:nowrap;">− Olib tashlash</button>
+              </div>
+            </div>
+
+            <div class="chips-group-label">Milliy cholg'ular:</div>
+            <div id="nationalInstGrid" class="inst-grid"></div>
+
+            <div class="chips-group-label" style="margin-top:14px;">Zamonaviy va jahon cholg'ulari:</div>
+            <div id="modernInstGrid" class="inst-grid"></div>
+          </div>
+
+          <!-- SUNO SETTINGS -->
+          <div class="card">
+            <h2 class="card-title">⚙️ Suno sozlamalari</h2>
+            <div class="two-col" style="margin-bottom:12px;">
+              <label class="toggle-box">
+                <input id="seamlessToggle" type="checkbox" checked="">
+                <div>
+                  <div class="toggle-title">Pauzasiz uzluksiz ijro</div>
+                  <div class="toggle-desc"><code>seamless flow</code> qo'shadi va uzoq pauzalarni taqiqlaydi.</div>
+                </div>
+              </label>
+              <label class="toggle-box">
+                <input id="clearUzbekToggle" type="checkbox" checked="">
+                <div>
+                  <div class="toggle-title">Aniq o'zbekcha talaffuz</div>
+                  <div class="toggle-desc"><code>clear articulate vocals</code> qo'shadi.</div>
+                </div>
+              </label>
+            </div>
+
+            <div class="field">
+              <span class="label">Belgilar limiti:</span>
+              <div class="limit-switch" style="margin-top:6px;">
+                <button id="limitBtn200" type="button" class="limit-btn active">v3.5 / v4 (200 belgi)</button>
+                <button id="limitBtn1000" type="button" class="limit-btn">v4.5 / v5 (1000 belgi)</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="label" for="manualExcludeInput">Qo'shimcha Exclude Styles (istisnolar):</label>
+              <div id="excludeQuickChips" class="chips-wrap" style="margin:6px 0;"></div>
+              <input id="manualExcludeInput" type="text" class="input textarea-mono" placeholder="no heavy drums, no distortion, no autotune">
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: SAQLANGAN -->
+        <section id="panel-saqlangan" class="tab-panel hidden">
+          <div class="card">
+            <div class="field-header">
+              <div>
+                <h2 class="card-title" style="margin:0;">💾 Saqlangan qoralamalar</h2>
+                <p class="card-sub" style="margin:2px 0 0 0;">Telefon va noutbuk o'rtasida .json fayl orqali almashing.</p>
+              </div>
+              <button id="btnSaveDraft" type="button" class="btn btn-primary btn-sm">+ Qoralamani saqlash</button>
+            </div>
+            <div class="actions-grid" style="margin:10px 0 12px 0;">
+              <button id="btnExportJson" type="button" class="btn btn-sm">⬇ .json Eksport</button>
+              <label class="btn btn-sm" style="margin:0;">
+                ⬆ .json Import
+                <input id="importJsonFile" type="file" accept=".json,application/json" class="hidden">
+              </label>
+            </div>
+            <div id="draftsList"></div>
+          </div>
+          <div class="card">
+            <h2 class="card-title">📱 Telefonga ilova qilib saqlash</h2>
+            <p class="card-sub">Faylni darhol <code>index.html</code> nomi bilan yuklab oling, Telegram/Fayllarga ulashing yoki kodini nusxalang.</p>
+            <button id="btnOpenDownloadTab" type="button" class="btn btn-emerald btn-sm" style="width:100%;">⬇ index.html qilib saqlash / ulashish</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN / NATIJA -->
+      <aside id="panel-natija" class="result-column tab-panel hidden">
+        <div class="card">
+          <h2 class="card-title">🎧 Natija — Suno AI (Custom Mode)</h2>
+          <div id="resultSummaryStrip" class="summary-strip" style="margin-top:6px;"><span class="badge badge-primary">Ayol ovozi</span><span class="badge">Uzbek Folk Pop</span><span class="badge">2:30</span><span class="badge">120 BPM</span><span class="badge badge-ok">4 cholg'u</span></div>
+
+          <a id="btnAutoSendSuno" href="https://suno.com/create" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="width:100%;margin-bottom:7px;">
+            ⚡ Hammasini Suno'ga yuborish (Avto) ↗
+          </a>
+          <div class="actions-grid" style="margin:0 0 7px 0;">
+            <button id="btnOpenAutoModal" type="button" class="btn btn-emerald-soft btn-sm">⚙ Avto-to'ldirish</button>
+            <button id="btnStartSeq" type="button" class="btn btn-soft btn-sm">▶ 1→4 Navbat</button>
+          </div>
+          <div class="actions-grid" style="margin:0 0 8px 0;">
+            <a id="btnCopyAndOpenSuno" href="https://suno.com/create" target="_blank" rel="noopener noreferrer" class="btn btn-sm">
+              Lyrics + Suno ↗
+            </a>
+            <button id="btnSharePack" type="button" class="btn btn-sm">📲 Ulashish</button>
+          </div>
+          <div id="iframeNotice" class="info-banner hidden" style="margin:0 0 10px 0;">
+            <span>⚠️</span>
+            <span>Ilova <strong>Preview</strong> oynasida ochilgan — bu yerda <code>suno.com</code> ga avtomatik o'tish va nusxalash cheklanishi mumkin. To'liq ishlashi uchun faylni yuklab olib Chrome'da oching.</span>
+          </div>
+
+          <div class="out-card" style="background:var(--primary-soft);border-color:var(--primary);">
+            <label class="label" for="inlineModInput" style="font-size:12px;color:var(--primary-text);">⚡ Promtni tez o'zgartirish:</label>
+            <div class="input-row" style="margin-top:5px;">
+              <input id="inlineModInput" type="text" class="input" style="font-size:12.5px;padding:7px 10px;" placeholder="chuqur bariton, xalqona ohang, doira olib tashla...">
+              <button id="btnInlineMod" type="button" class="btn btn-primary btn-sm">Qo'llash</button>
+            </div>
+          </div>
+
+          <div id="outTitleCard" class="out-card">
+            <div class="field-header">
+              <label class="label" for="outTitle">1. Qo'shiq nomi (Title)</label>
+              <button id="btnCopyTitle" type="button" class="btn btn-soft btn-xs">Nusxalash</button>
+            </div>
+            <textarea id="outTitle" class="textarea" rows="1" readonly=""></textarea>
+          </div>
+
+          <div id="outLyricsCard" class="out-card">
+            <div class="field-header">
+              <label class="label" for="outLyrics">2. Lyrics <span class="badge" style="font-weight:600;">Faqat nusxalash uchun</span></label>
+              <div style="display:flex;gap:5px;">
+                <button id="btnJumpEditLyrics" type="button" class="btn btn-xs">✎ She'rni tahrirlash</button>
+                <button id="btnCopyLyrics" type="button" class="btn btn-soft btn-xs">Nusxalash</button>
+              </div>
+            </div>
+            <textarea id="outLyrics" class="textarea textarea-mono" rows="6" readonly="" placeholder="She'r bo'sh — «✎ She'rni tahrirlash» tugmasini bosing."></textarea>
+          </div>
+
+          <div id="outStyleCard" class="out-card out-card-primary">
+            <div class="field-header">
+              <label class="label" for="outStyle">3. Style of Music</label>
+              <div style="display:flex;gap:5px;align-items:center;">
+                <span id="outStyleCount" class="badge badge-danger">222 / 200</span>
+                <button id="btnResultVariant" type="button" class="btn btn-xs" title="Boshqa variant">🎲</button>
+                <button id="btnCopyStyle" type="button" class="btn btn-soft btn-xs">Nusxalash</button>
+              </div>
+            </div>
+            <textarea id="outStyle" class="textarea textarea-mono" rows="3" readonly=""></textarea>
+          </div>
+
+          <div id="outExcludeCard" class="out-card out-card-rose">
+            <div class="field-header">
+              <label class="label" for="outExclude">4. Exclude Styles</label>
+              <button id="btnCopyExclude" type="button" class="btn btn-rose-soft btn-xs">Nusxalash</button>
+            </div>
+            <textarea id="outExclude" class="textarea textarea-mono" rows="2" readonly=""></textarea>
+          </div>
+
+          <div class="actions-grid">
+            <button id="btnCopyAll" type="button" class="btn btn-emerald btn-sm">Barchasini nusxalash</button>
+            <button id="btnCopySunoUrl" type="button" class="btn btn-sm">Suno.com havolasini nusxalash</button>
+          </div>
+
+          <details class="collapse-box">
+            <summary>🖼 Album Cover promtlari (4 xil uslub)</summary>
+            <div id="coverPromptsList" style="margin-top:8px;"></div>
+          </details>
+
+          <details class="collapse-box">
+            <summary>📖 Custom Mode qisqa yo'riqnoma</summary>
+            <ol class="guide-list">
+              <li><strong>suno.com/create</strong> sahifasini oching va <strong>Custom Mode</strong>ni yoqing.</li>
+              <li><strong>Lyrics</strong> katagiga 2-blokni joylang.</li>
+              <li><strong>Style of Music</strong> ga 3-blokni, <strong>Exclude Styles</strong> ga 4-blokni joylang.</li>
+              <li><strong>Title</strong> yozib <strong>Create</strong> tugmasini bosing.</li>
+            </ol>
+          </details>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- MOBILE 4-TAB BOTTOM NAVIGATION -->
+  <nav class="mobile-nav" aria-label="Mobil navigatsiya">
+    <button type="button" class="nav-btn active" data-tab="sher">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+      <span>She'r</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="uslub">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+      <span>Uslub</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="natija">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+      <span>Natija</span>
+      <span id="natijaPulseDot" class="pulse-dot hidden"></span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="saqlangan">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+      <span>Saqlangan</span>
+      <span id="draftCountMobile" class="nav-badge hidden">0</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- GUIDE MODAL -->
+  <div id="guideModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Suno Custom Mode yo'riqnomasi</h3>
+        <button id="btnCloseGuide" type="button" class="btn btn-xs">✕</button>
+      </div>
+      <ol class="guide-list" style="font-size:13.5px;">
+        <li><strong>She'r</strong> bo'limida matningizni kiriting, kerak bo'lsa <em>Kirill → Lotin</em>, <em>Imloni tozalash</em> va <em>Avto-teglash</em> tugmalarini bosing.</li>
+        <li><strong>Uslub &amp; Cholg'ular</strong> bo'limida ovoz turi, <strong>vokal xarakteri</strong>, janr, ijro vaqti va cholg'ularni (<strong>+</strong> qo'shish, <strong>−</strong> taqiqlash) tanlang.</li>
+        <li><strong>Natija</strong> panelidagi <strong>Hammasini Suno'ga yuborish (Avto) ↗</strong> tugmasini bosing.</li>
+        <li><strong>suno.com/create</strong> sahifasida <strong>Custom Mode</strong>ni yoqib, Title, Lyrics, Style va Exclude kataklariga joylang.</li>
+      </ol>
+      <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;">
+        <a href="https://suno.com/create" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Suno.com ↗</a>
+        <button id="btnCloseGuide2" type="button" class="btn btn-sm">Yopish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASTE MODAL -->
+  <div id="pasteModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>She'rni qo'lda joylash</h3>
+        <button id="btnClosePaste" type="button" class="btn btn-xs">✕</button>
+      </div>
+      <p class="card-sub">Pastdagi bo'sh katakka bosib ushlab turib <strong>Joylash (Paste)</strong> qiling:</p>
+      <textarea id="pasteModalText" class="textarea" rows="8" placeholder="She'ringizni shu yerga joylang..."></textarea>
+      <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+        <button id="btnClosePaste2" type="button" class="btn btn-sm">Bekor qilish</button>
+        <button id="btnPasteAppend" type="button" class="btn btn-soft btn-sm">Qo'shish</button>
+        <button id="btnPasteReplace" type="button" class="btn btn-primary btn-sm">She'rga almashtirish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MANUAL COPY FALLBACK MODAL -->
+  <div id="copyModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="copyModalTitle">Qo'lda nusxalash</h3>
+        <button id="btnCloseCopy" type="button" class="btn btn-xs">✕</button>
+      </div>
+      <p class="card-sub">Matn belgilangan — nusxalash uchun <strong>Ctrl+C</strong> yoki telefonda <strong>Nusxalash (Copy)</strong> tugmasini bosing:</p>
+      <textarea id="copyModalText" class="textarea textarea-mono" rows="8" readonly=""></textarea>
+      <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;">
+        <button id="btnSelectCopy" type="button" class="btn btn-soft btn-sm">Hammasini belgilash</button>
+        <button id="btnCloseCopy2" type="button" class="btn btn-primary btn-sm">Tayyor</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STICKY 1->4 SEQUENTIAL QUICK-COPY BAR -->
+  <div id="seqBar" class="seq-bar hidden" role="region" aria-label="Ketma-ket nusxalash navbati">
+    <div class="seq-head">
+      <strong style="font-size:12.5px;">▶ Suno'ga tezkor o'tkazish navbati</strong>
+      <div style="display:flex;gap:5px;align-items:center;">
+        <a href="https://suno.com/create" target="_blank" rel="noopener noreferrer" class="btn btn-emerald-soft btn-xs">Suno ↗</a>
+        <button id="btnCloseSeq" type="button" class="btn btn-xs">✕</button>
+      </div>
+    </div>
+    <div id="seqDots" class="seq-dots">
+      <button type="button" class="seq-dot" data-seq="0">1. Title</button>
+      <button type="button" class="seq-dot" data-seq="1">2. Lyrics</button>
+      <button type="button" class="seq-dot" data-seq="2">3. Style</button>
+      <button type="button" class="seq-dot" data-seq="3">4. Exclude</button>
+    </div>
+    <div class="seq-actions">
+      <button id="btnSeqCopyNext" type="button" class="btn btn-primary btn-sm" style="flex:1;">1/4 Title ni nusxalash</button>
+      <button id="btnSeqReset" type="button" class="btn btn-sm">Qayta</button>
+    </div>
+  </div>
+
+  <!-- AUTO-TRANSFER SETUP MODAL -->
+  <div id="autoTransferModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>⚡ Suno'ga 1 bosishda o'tkazish</h3>
+        <button id="btnCloseAutoModal" type="button" class="btn btn-xs">✕</button>
+      </div>
+      <div class="transfer-tabs" role="tablist">
+        <button type="button" class="transfer-tab active" data-trtab="bookmarklet">1. Xatcho'p</button>
+        <button type="button" class="transfer-tab" data-trtab="console">2. Console (F12)</button>
+        <button type="button" class="transfer-tab" data-trtab="mobile">3. Telefon</button>
+      </div>
+
+      <div id="trPanel-bookmarklet">
+        <p class="card-sub" style="margin-bottom:10px;">
+          <strong>1 marta sozlanadi</strong> (Noutbuk va Android Chrome'da ishlaydi). Keyin har qanday qo'shiqni bitta bosish bilan <em>Title, Lyrics, Style, Exclude</em> va <em>Instrumental</em> kataklariga tushirasiz.
+        </p>
+        <div class="bookmarklet-box">
+          <div style="margin-bottom:8px;">
+            <a id="bookmarkletLink" href="#" class="bookmarklet-drag" draggable="true">⚡ Suno To'ldiruvchi</a>
+          </div>
+          <div style="font-size:11.5px;color:var(--primary-text);margin-bottom:8px;">
+            Noutbukda: <strong>Ctrl+Shift+B</strong> bosib yuqori panelni oching va yuqoridagi tugmani o'sha panelga sudrab tashlang.
+          </div>
+          <button id="btnCopyBookmarklet" type="button" class="btn btn-soft btn-sm">📋 Xatcho'p kodini nusxalash</button>
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px;">
+          <a id="btnModalSendSuno" href="https://suno.com/create" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="flex:1;">Hammasini Suno'ga yuborish ↗</a>
+          <button id="btnCopyPacketOnly" type="button" class="btn btn-sm">Paketni nusxalash</button>
+        </div>
+        <div class="out-card" style="margin:0;background:var(--emerald-soft);border-color:var(--emerald-border);">
+          <div style="font-size:12px;font-weight:800;color:var(--emerald-text);margin-bottom:3px;">🚀 Noutbukda 100% avtomatik (hech narsa bosmasdan):</div>
+          <div style="font-size:11.5px;color:var(--emerald-text);margin-bottom:7px;">
+            Brauzerga <strong>Tampermonkey</strong> kengaytmasini qo'yib, pastdagi skriptni o'rnating — shunda <strong>Hammasini Suno'ga yuborish ↗</strong> bosilganda Suno ochilib, 4 ta katakning o'zi to'ladi.
+          </div>
+          <button id="btnDownloadUserscript" type="button" class="btn btn-emerald btn-sm" style="width:100%;">⬇ Avto-skript (.user.js) yuklab olish</button>
+        </div>
+      </div>
+
+      <div id="trPanel-console" class="hidden">
+        <p class="card-sub" style="margin-bottom:8px;">
+          Xatcho'p qo'shmasdan <strong>hozirgi qo'shiqni</strong> darhol <code>suno.com/create</code> sahifasiga tushirish uchun (noutbukda):
+        </p>
+        <ol class="guide-list" style="margin-bottom:8px;">
+          <li>Pastdagi <strong>Skriptni nusxalash</strong> tugmasini bosing.</li>
+          <li><strong>suno.com/create</strong> sahifasiga o'tib, <strong>F12</strong> → <strong>Console</strong> bo'limini oching.</li>
+          <li><strong>Ctrl+V</strong> → <strong>Enter</strong> bosing — barcha 4 katak shu zahoti to'ladi.</li>
+        </ol>
+        <textarea id="consoleScriptText" class="textarea textarea-mono" rows="5" readonly=""></textarea>
+        <div style="display:flex;gap:7px;margin-top:8px;flex-wrap:wrap;">
+          <button id="btnCopyConsoleScript" type="button" class="btn btn-primary btn-sm" style="flex:1;">📋 Skriptni nusxalash</button>
+          <a href="https://suno.com/create" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Suno.com ↗</a>
+        </div>
+      </div>
+
+      <div id="trPanel-mobile" class="hidden">
+        <p class="card-sub" style="margin-bottom:10px;">
+          Rasmiy <strong>Suno mobil ilovasi</strong> ichida brauzer xatcho'pi ishlamaydi (Chrome'da <code>suno.com/create</code> ochsangiz xatcho'p ishlaydi). Ilova uchun eng tez usul — <strong>1→4 Tezkor Navbat</strong>.
+        </p>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button id="btnModalStartSeq" type="button" class="btn btn-primary btn-sm">▶ 1→4 Tezkor Navbatni yoqish</button>
+          <button id="btnModalShare" type="button" class="btn btn-soft btn-sm">📲 Barcha sozlamalarni ulashish (Share)</button>
+          <button id="btnModalCopyPacket" type="button" class="btn btn-sm">📋 JSON paketni nusxalash (Chrome xatcho'pi uchun)</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;display:flex;justify-content:flex-end;">
+        <button id="btnCloseAutoModal2" type="button" class="btn btn-sm">Yopish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOWNLOAD / SAVE AS INDEX.HTML MODAL -->
+  <div id="downloadAppModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>📱 Telefonga index.html qilib saqlash</h3>
+        <button id="btnCloseDownload" type="button" class="btn btn-xs">✕</button>
+      </div>
+      <div id="dlFrameWarning" class="info-banner hidden" style="margin-bottom:10px;">
+        <span>⚠️</span>
+        <span>Siz hozir <strong>Preview</strong> oynasidasiz — telefon bu yerda yuklab olishni bloklashi mumkin. Bunday holda <strong>«📲 Ulashish»</strong> yoki <strong>«📋 To'liq HTML kodini nusxalash»</strong> tugmasidan foydalaning.</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+        <button id="btnDownloadIndexHtml" type="button" class="btn btn-emerald">⬇ index.html ni yuklab olish</button>
+        <button id="btnShareIndexHtml" type="button" class="btn btn-primary">📲 Ulashish (Fayllarga / Telegramga saqlash)</button>
+        <button id="btnCopyFullHtml" type="button" class="btn btn-soft">📋 To'liq HTML kodini nusxalash</button>
+      </div>
+      <ol class="guide-list" style="margin-bottom:8px;">
+        <li><strong>Yuklab olish ishlamasa:</strong> <strong>«📲 Ulashish»</strong> ni bosib <em>Telegram (Saqlangan xabarlar)</em> yoki <em>Fayllar</em>ga yuboring.</li>
+        <li><strong>QuickEdit / Acode usuli:</strong> <strong>«📋 To'liq HTML kodini nusxalash»</strong> ni bosing, ilovaga joylab <code>index.html</code> nomi bilan saqlang.</li>
+        <li><strong>Ochish:</strong> Fayl menejerida <strong>«Chrome bilan ochish»</strong> ni tanlang.</li>
+      </ol>
+      <div style="display:flex;justify-content:flex-end;">
+        <button id="btnCloseDownload2" type="button" class="btn btn-sm">Yopish</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      function $(id) { return document.getElementById(id); }
+
+      var memStore = {};
+      var storageOk = true;
+      var safeStorage = {
+        check: function () {
+          try {
+            var k = '__suno_pro_test__';
+            window.localStorage.setItem(k, '1');
+            window.localStorage.removeItem(k);
+            storageOk = true;
+          } catch (e) { storageOk = false; }
+          return storageOk;
+        },
+        get: function (k) {
+          try { return window.localStorage.getItem(k); } catch (e) {
+            return Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : null;
+          }
+        },
+        set: function (k, v) {
+          try { window.localStorage.setItem(k, String(v)); } catch (e) {
+            storageOk = false; memStore[k] = String(v);
+          }
+        }
+      };
+
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .split('&').join('&amp;').split('<').join('&lt;')
+          .split('>').join('&gt;').split('"').join('&quot;').split("'").join('&#39;');
+      }
+
+      function fmtTime(sec) {
+        sec = Math.max(0, Math.round(sec));
+        var m = Math.floor(sec / 60), s = sec % 60;
+        return m + ':' + (s < 10 ? '0' : '') + s;
+      }
+
+      function uniqueArr(arr) {
+        var out = [], seen = {};
+        for (var i = 0; i < arr.length; i++) {
+          var key = String(arr[i]).toLowerCase();
+          if (key && !seen[key]) { seen[key] = true; out.push(arr[i]); }
+        }
+        return out;
+      }
+
+      var KEY_STATE = 'suno_studiya_v5_state';
+      var KEY_DRAFTS = 'suno_studiya_v5_drafts';
+      var KEY_THEME = 'suno_studiya_v5_theme';
+
+      var DEFAULT_POEM =
+        "[Intro]\n\n" +
+        "[Verse 1]\n" +
+        "Quyosh chiqdi tog'lar ortidan,\n" +
+        "Nurga to'ldi keng vodiy, qirlar.\n" +
+        "Yangi orzu ko'ngil tubidan,\n" +
+        "Boshlanmoqda yorug' bu kunlar.\n\n" +
+        "[Chorus]\n" +
+        "Bahor keldi, yashnaydi olam,\n" +
+        "Tabassumlar porlar yuzlarda.\n" +
+        "Qanot yozsin ezgu har tilak,\n" +
+        "Baxt yor bo'lsin bizning yo'llarda.";
+
+      var VOICE_TYPES = [
+        { id: 'female', label: 'Ayol ovozi', en: 'female vocals', sub: 'Yorqin yoki yumshoq' },
+        { id: 'male', label: 'Erkak ovozi', en: 'male vocals', sub: 'Tenor, bariton, bass' },
+        { id: 'duet', label: 'Duet (Erkak + Ayol)', en: 'male and female duet', sub: 'Ikki ovozli ijro' },
+        { id: 'choir', label: "Xor (Ko'pchilik)", en: 'choir group vocals', sub: 'Harmoniya & ansambl' },
+        { id: 'instrumental', label: 'Instrumental (Ovozsiz)', en: 'instrumental', sub: 'Faqat musiqa' }
+      ];
+
+      var TIMBRES = {
+        female: [
+          { id: 'soprano', uz: 'Soprano', en: 'soprano' },
+          { id: 'mezzo', uz: 'Mezzo-soprano', en: 'mezzo-soprano' },
+          { id: 'alto', uz: 'Alto', en: 'warm alto' },
+          { id: 'bright', uz: 'Quvnoq', en: 'bright cheerful' },
+          { id: 'soft', uz: 'Yumshoq / Mayin', en: 'soft airy' },
+          { id: 'powerful', uz: 'Kuchli', en: 'powerful' },
+          { id: 'emotive', uz: "Ta'sirchan", en: 'emotional expressive' },
+          { id: 'modern_pop', uz: 'Zamonaviy pop', en: 'modern pop vocal' },
+          { id: 'vibrato', uz: 'Vibrato / Xonish', en: 'expressive vibrato melisma' },
+          { id: 'breathy', uz: 'Nafasli intim', en: 'breathy intimate vocal' },
+          { id: 'folk_uz', uz: 'Xalqona ohang', en: 'traditional folk vocal style' }
+        ],
+        male: [
+          { id: 'tenor', uz: 'Tenor', en: 'tenor' },
+          { id: 'baritone', uz: 'Bariton', en: 'warm baritone' },
+          { id: 'bass', uz: 'Bass', en: 'deep bass' },
+          { id: 'soft_nasheed', uz: 'Yumshoq nasheed', en: 'soft nasheed vocal' },
+          { id: 'strong', uz: 'Quvvatli', en: 'powerful strong' },
+          { id: 'emotive', uz: 'Emotsional', en: 'emotional expressive' },
+          { id: 'deep', uz: 'Chuqur lirik', en: 'deep lyrical resonant' },
+          { id: 'folk', uz: 'Xalqona ohang', en: 'traditional folk vocal' },
+          { id: 'vibrato', uz: 'Vibrato / Xonish', en: 'expressive vibrato melisma' },
+          { id: 'raspy', uz: 'Xirillagan / Issiq', en: 'warm raspy tone' }
+        ],
+        shared: [
+          { id: 'diction', uz: 'Aniq diksiya', en: 'crisp diction' },
+          { id: 'live', uz: 'Jonli konsert uslubi', en: 'live concert feel' },
+          { id: 'harmony', uz: 'Harmoniya (bek-vokal)', en: 'backing vocal harmonies' },
+          { id: 'studio_intimate', uz: 'Intim studiya ovozi', en: 'close mic intimate studio vocal' }
+        ]
+      };
+
+      var VOCAL_PROFILES = [
+        {
+          id: 'vp_baritone_folk',
+          title: 'Chuqur lirik bariton (xalqona)',
+          desc: 'Erkak \u2022 Chuqur, iliq, mayin xonish va jonli ohang',
+          voiceType: 'male',
+          timbres: ['baritone', 'deep', 'vibrato', 'folk']
+        },
+        {
+          id: 'vp_soprano_festive',
+          title: 'Yorqin estrada soprano',
+          desc: 'Ayol \u2022 Kuchli, tiniq, bayramona va zamonaviy',
+          voiceType: 'female',
+          timbres: ['soprano', 'bright', 'powerful', 'diction']
+        },
+        {
+          id: 'vp_soft_intimate',
+          title: 'Mayin akustik vokal',
+          desc: 'Ayol \u2022 Nafasli, intim studiya muhiti, lirik',
+          voiceType: 'female',
+          timbres: ['alto', 'breathy', 'studio_intimate', 'emotive']
+        },
+        {
+          id: 'vp_live_tenor',
+          title: 'Jonli konsert tenori',
+          desc: 'Erkak \u2022 Energiyali, bek-vokal harmoniyali, kuchli',
+          voiceType: 'male',
+          timbres: ['tenor', 'strong', 'live', 'harmony']
+        }
+      ];
+
+      var GENRES = [
+        { id: 'uzbek_folk_pop', uz: 'Uzbek Folk Pop', en: 'uzbek folk pop' },
+        { id: 'modern_pop', uz: 'Modern Pop', en: 'modern pop' },
+        { id: 'pop_dance', uz: 'Pop Dance', en: 'pop dance' },
+        { id: 'lirik_ballada', uz: 'Lirik Ballada', en: 'lyrical ballad' },
+        { id: 'acoustic_folk_pop', uz: 'Acoustic Folk Pop', en: 'acoustic folk pop' },
+        { id: 'pop_rock', uz: 'Pop Rock', en: 'pop rock' },
+        { id: 'modern_soft_nasheed', uz: 'Modern Soft Nasheed', en: 'modern soft nasheed' },
+        { id: 'oriental_orchestral', uz: 'Oriental Orchestral', en: 'oriental orchestral' },
+        { id: 'acapella_choir', uz: 'Acapella Choir', en: 'acapella choir' },
+        { id: 'epic_anthem', uz: 'Epic Anthem', en: 'epic anthem orchestral' },
+        { id: 'tropical_house', uz: 'Tropical House', en: 'tropical house' },
+        { id: 'synth_pop_disco', uz: 'Synth-Pop Disco', en: 'synth-pop disco' },
+        { id: 'lofi_chill', uz: 'Lo-fi Chill', en: 'lo-fi chill' },
+        { id: 'rap_hiphop', uz: 'Rap / Hip-Hop', en: 'hip-hop rap' },
+        { id: 'retro_estrada', uz: 'Retro Estrada', en: 'retro uzbek estrada' },
+        { id: 'cinematic', uz: 'Cinematic', en: 'cinematic' }
+      ];
+
+      var MOODS = [
+        { id: 'quvnoq', uz: 'Quvnoq', en: 'cheerful' },
+        { id: 'bayramona', uz: 'Bayramona', en: 'festive' },
+        { id: 'tasirchan', uz: "Ta'sirchan", en: 'emotional' },
+        { id: 'sokin', uz: 'Sokin', en: 'calm' },
+        { id: 'ruhlantiruvchi', uz: 'Ruhlantiruvchi', en: 'uplifting' },
+        { id: 'tantanali', uz: 'Tantanali', en: 'solemn' },
+        { id: 'romantik', uz: 'Romantik', en: 'romantic' },
+        { id: 'energiyali', uz: 'Energiyali', en: 'energetic' },
+        { id: 'nostaljik', uz: 'Nostaljik', en: 'nostalgic' },
+        { id: 'xotirjam', uz: 'Xotirjam', en: 'peaceful' }
+      ];
+
+      var BASE_INSTRUMENTS = [
+        { id: 'dutor', cat: 'national', uz: 'Dutor', en: 'dutor' },
+        { id: 'rubab', cat: 'national', uz: 'Rubob', en: 'rubab' },
+        { id: 'kashgar_rubab', cat: 'national', uz: 'Qashqar rubob', en: 'kashgar rubab' },
+        { id: 'doira', cat: 'national', uz: 'Doira', en: 'doira' },
+        { id: 'tanbur', cat: 'national', uz: 'Tanbur', en: 'tanbur' },
+        { id: 'chang', cat: 'national', uz: 'Chang', en: 'chang' },
+        { id: 'ney_flute', cat: 'national', uz: 'Nay', en: 'ney flute' },
+        { id: 'ghijak', cat: 'national', uz: "G'ijjak", en: 'ghijak' },
+        { id: 'karnay', cat: 'national', uz: 'Karnay', en: 'karnay' },
+        { id: 'surnay', cat: 'national', uz: 'Surnay', en: 'surnay' },
+        { id: 'oud', cat: 'national', uz: 'Ud', en: 'oud' },
+        { id: 'kobuz', cat: 'national', uz: "Qo'biz", en: 'kobuz' },
+        { id: 'piano', cat: 'modern', uz: 'Pianino', en: 'piano' },
+        { id: 'acoustic_guitar', cat: 'modern', uz: 'Akustik gitara', en: 'acoustic guitar' },
+        { id: 'electric_guitar', cat: 'modern', uz: 'Elektr gitara', en: 'electric guitar' },
+        { id: 'violin', cat: 'modern', uz: 'Skripka', en: 'violin' },
+        { id: 'strings_orchestra', cat: 'modern', uz: 'Torli orkestr', en: 'strings orchestra' },
+        { id: 'cello', cat: 'modern', uz: 'Violonchel', en: 'cello' },
+        { id: 'bass_guitar', cat: 'modern', uz: 'Bass gitara', en: 'bass guitar' },
+        { id: 'synth', cat: 'modern', uz: 'Sintezator', en: 'synth' },
+        { id: 'drums', cat: 'modern', uz: 'Baraban', en: 'drums' },
+        { id: 'light_percussion', cat: 'modern', uz: 'Yengil perkussiya', en: 'light percussion' },
+        { id: 'saxophone', cat: 'modern', uz: 'Saksafon', en: 'saxophone' },
+        { id: 'flute', cat: 'modern', uz: 'Fleyta', en: 'flute' },
+        { id: 'harp', cat: 'modern', uz: 'Arfa', en: 'harp' },
+        { id: 'accordion', cat: 'modern', uz: 'Akkordeon', en: 'accordion' },
+        { id: 'trumpet', cat: 'modern', uz: 'Truba', en: 'trumpet' },
+        { id: 'chimes', cat: 'modern', uz: "Qo'ng'iroq/chimes", en: 'chimes' }
+      ];
+
+      var UZ_EN_INST_DICT = {
+        'dambira': 'dambira lute', 'bongo': 'bongo drums', 'saksafon': 'saxophone',
+        'gitara': 'guitar', 'pianino': 'piano', 'skripka': 'violin', 'nay': 'ney flute',
+        'doira': 'doira', 'rubob': 'rubab', 'dutor': 'dutor', 'tanbur': 'tanbur',
+        'chang': 'chang', 'ud': 'oud', 'truba': 'trumpet', 'fleyta': 'flute',
+        'arfa': 'harp', 'baraban': 'drums', 'sintezator': 'synth', 'qobiz': 'kobuz',
+        'karnay': 'karnay', 'surnay': 'surnay', 'akkordeon': 'accordion', 'violonchel': 'cello'
+      };
+
+      var SECTION_TAGS = [
+        '[Intro]', '[Verse]', '[Pre-Chorus]', '[Chorus]', '[Bridge]',
+        '[Instrumental Break]', '[Outro]', '[End]',
+        '[Male Vocal]', '[Female Vocal]', '[Duet]', '[Choir]'
+      ];
+
+      var DURATION_PRESETS = [60, 90, 120, 150, 180, 210, 240, 270];
+
+      var EXCLUDE_QUICK = [
+        'no doira', 'no rubab', 'no heavy drums', 'no distortion',
+        'no autotune', 'no silence', 'no long intro', 'no speaking'
+      ];
+
+      var QUICK_MODS = [
+        { label: "\u26A1 Sho'xroq qil", req: "sho'xroq" },
+        { label: '\uD83C\uDF19 Sokinroq qil', req: 'sokinroq' },
+        { label: '\uD83C\uDFA4 Chuqur bariton', req: 'chuqur bariton xalqona' },
+        { label: '\uD83C\uDFBC Jonli konsert ovozi', req: 'jonli konsert ovozi' },
+        { label: '\u23E9 Pauzasiz uzluksiz', req: 'pauzasiz uzluksiz' },
+        { label: '\uD83D\uDEAB Doira va rubobsiz', req: 'doira va rubobni olib tashla' },
+        { label: '\uD83C\uDFB5 Zamonaviyroq', req: 'zamonaviyroq' },
+        { label: '\uD83E\uDE95 Milliyroq', req: 'milliyroq' },
+        { label: '\uD83C\uDFDB Tantanali / Gimn', req: 'tantanali gimn' },
+        { label: '\uD83D\uDCAB Emotsionalroq', req: "emotsionalroq ta'sirchan" },
+        { label: '\uD83C\uDFB8 Akustik uslub', req: 'akustik uslub' },
+        { label: '\uD83C\uDFB2 Boshqa variant yaratish', action: 'variants' }
+      ];
+
+      var PRESETS = [
+        {
+          id: 'bayramona_soprano', name: 'Bayramona Soprano', sub: 'Ayol soprano \u2022 120 BPM \u2022 2:30',
+          voiceType: 'female', timbres: ['soprano', 'bright'], genres: ['uzbek_folk_pop'],
+          moods: ['quvnoq', 'bayramona'], bpm: 120, duration: 150,
+          activeInst: ['doira', 'dutor', 'strings_orchestra', 'piano'], exclInst: [],
+          seamless: true, clearUzbek: true
+        },
+        {
+          id: 'energiyali_pop_dance', name: 'Energiyali Pop Dance', sub: 'Pop Dance \u2022 124 BPM \u2022 3:00',
+          voiceType: 'female', timbres: ['modern_pop', 'powerful'], genres: ['pop_dance'],
+          moods: ['energiyali', 'quvnoq'], bpm: 124, duration: 180,
+          activeInst: ['synth', 'bass_guitar', 'drums', 'doira'], exclInst: [],
+          seamless: true, clearUzbek: true
+        },
+        {
+          id: 'sokin_nasheed', name: 'Sokin Nasheed', sub: 'Erkak yumshoq \u2022 78 BPM \u2022 3:00',
+          voiceType: 'male', timbres: ['soft_nasheed', 'tenor'], genres: ['modern_soft_nasheed'],
+          moods: ['sokin', 'xotirjam'], bpm: 78, duration: 180,
+          activeInst: ['light_percussion'], exclInst: ['drums', 'electric_guitar'],
+          seamless: true, clearUzbek: true
+        },
+        {
+          id: 'lirik_ballada', name: 'Lirik Ballada', sub: "Ta'sirchan \u2022 82 BPM \u2022 3:30",
+          voiceType: 'female', timbres: ['alto', 'emotive'], genres: ['lirik_ballada'],
+          moods: ['tasirchan', 'romantik'], bpm: 82, duration: 210,
+          activeInst: ['piano', 'acoustic_guitar', 'violin'], exclInst: ['drums'],
+          seamless: true, clearUzbek: true
+        },
+        {
+          id: 'acapella_xor', name: 'Acapella Xor', sub: 'Ovozsiz asbob \u2022 85 BPM \u2022 2:30',
+          voiceType: 'choir', timbres: ['harmony', 'diction'], genres: ['acapella_choir'],
+          moods: ['xotirjam', 'ruhlantiruvchi'], bpm: 85, duration: 150,
+          activeInst: [], exclInst: ['drums', 'piano', 'electric_guitar'],
+          seamless: true, clearUzbek: true
+        },
+        {
+          id: 'tantanali_gimn', name: 'Tantanali Gimn', sub: 'Orkestr \u2022 90 BPM \u2022 2:30',
+          voiceType: 'choir', timbres: ['powerful', 'live'], genres: ['epic_anthem'],
+          moods: ['tantanali', 'ruhlantiruvchi'], bpm: 90, duration: 150,
+          activeInst: ['strings_orchestra', 'trumpet', 'drums', 'karnay'], exclInst: [],
+          seamless: true, clearUzbek: true
+        },
+        {
+          id: 'doira_rubobsiz_pop', name: 'Doira va Rubobsiz Pop', sub: 'Akustik \u2022 114 BPM \u2022 2:30',
+          voiceType: 'female', timbres: ['modern_pop', 'bright'], genres: ['acoustic_folk_pop'],
+          moods: ['quvnoq', 'ruhlantiruvchi'], bpm: 114, duration: 150,
+          activeInst: ['acoustic_guitar', 'piano', 'light_percussion'], exclInst: ['doira', 'rubab'],
+          seamless: true, clearUzbek: true
+        }
+      ];
+
+      var state = {
+        activeTab: 'sher',
+        presetId: 'bayramona_soprano',
+        title: 'Bahor nafasi',
+        lyrics: DEFAULT_POEM,
+        voiceType: 'female',
+        timbres: ['soprano', 'bright'],
+        genres: ['uzbek_folk_pop'],
+        customStyles: [],
+        moods: ['quvnoq', 'bayramona'],
+        bpm: 120,
+        duration: 150,
+        activeInst: ['doira', 'dutor', 'strings_orchestra', 'piano'],
+        exclInst: [],
+        customInstLib: [],
+        seamless: true,
+        clearUzbek: true,
+        styleLimit: 200,
+        manualExclude: '',
+        checklist: { title: false, lyrics: false, style: false, exclude: false }
+      };
+
+      var undoLyricsBuf = '';
+      var undoModSnapshot = null;
+      var toastTimer = null;
+
+      function getAllInstruments() { return BASE_INSTRUMENTS.concat(state.customInstLib || []); }
+      function findInst(id) {
+        var all = getAllInstruments();
+        for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+        return null;
+      }
+      function findById(list, id) {
+        for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+        return null;
+      }
+      function isDesktop() { return window.innerWidth >= 901; }
+
+      function saveState() {
+        try {
+          safeStorage.set(KEY_STATE, JSON.stringify({
+            presetId: state.presetId, title: state.title, lyrics: state.lyrics,
+            voiceType: state.voiceType, timbres: state.timbres, genres: state.genres,
+            customStyles: state.customStyles, moods: state.moods, bpm: state.bpm,
+            duration: state.duration, activeInst: state.activeInst, exclInst: state.exclInst,
+            customInstLib: state.customInstLib, seamless: state.seamless,
+            clearUzbek: state.clearUzbek, styleLimit: state.styleLimit,
+            manualExclude: state.manualExclude
+          }));
+        } catch (e) {}
+      }
+
+      function loadState() {
+        var raw = safeStorage.get(KEY_STATE);
+        if (!raw) return;
+        try {
+          var p = JSON.parse(raw);
+          if (!p || typeof p !== 'object') return;
+          if (typeof p.presetId === 'string') state.presetId = p.presetId;
+          if (typeof p.title === 'string') state.title = p.title;
+          if (typeof p.lyrics === 'string') state.lyrics = p.lyrics;
+          if (typeof p.voiceType === 'string') state.voiceType = p.voiceType;
+          if (Array.isArray(p.timbres)) state.timbres = p.timbres;
+          if (Array.isArray(p.genres)) state.genres = p.genres;
+          if (Array.isArray(p.customStyles)) state.customStyles = p.customStyles;
+          if (Array.isArray(p.moods)) state.moods = p.moods;
+          if (typeof p.bpm === 'number' && isFinite(p.bpm)) state.bpm = Math.min(160, Math.max(60, Math.round(p.bpm)));
+          if (typeof p.duration === 'number' && isFinite(p.duration)) state.duration = Math.min(300, Math.max(60, Math.round(p.duration)));
+          if (Array.isArray(p.activeInst)) state.activeInst = p.activeInst;
+          if (Array.isArray(p.exclInst)) state.exclInst = p.exclInst;
+          if (Array.isArray(p.customInstLib)) state.customInstLib = p.customInstLib;
+          if (typeof p.seamless === 'boolean') state.seamless = p.seamless;
+          if (typeof p.clearUzbek === 'boolean') state.clearUzbek = p.clearUzbek;
+          if (p.styleLimit === 200 || p.styleLimit === 1000) state.styleLimit = p.styleLimit;
+          if (typeof p.manualExclude === 'string') state.manualExclude = p.manualExclude;
+        } catch (e) {}
+      }
+
+      function loadDrafts() {
+        var raw = safeStorage.get(KEY_DRAFTS);
+        if (!raw) return [];
+        try { var a = JSON.parse(raw); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+      }
+      function saveDrafts(arr) {
+        try { safeStorage.set(KEY_DRAFTS, JSON.stringify(arr)); } catch (e) {}
+      }
+
+      function cyrToLat(text) {
+        var src = String(text || '');
+        var map = {
+          '\u0430':'a','\u0431':'b','\u0432':'v','\u0433':'g','\u0434':'d','\u0436':'j','\u0437':'z','\u0438':'i','\u0439':'y','\u043A':'k',
+          '\u043B':'l','\u043C':'m','\u043D':'n','\u043E':'o','\u043F':'p','\u0440':'r','\u0441':'s','\u0442':'t','\u0443':'u','\u0444':'f',
+          '\u0445':'x','\u0447':'ch','\u0448':'sh','\u044A':"'",'\u044B':'i','\u044C':'','\u044D':'e','\u044E':'yu','\u044F':'ya','\u0451':'yo',
+          '\u045E':"o'",'\u049B':'q','\u0493':"g'",'\u04B3':'h',
+          '\u0410':'A','\u0411':'B','\u0412':'V','\u0413':'G','\u0414':'D','\u0416':'J','\u0417':'Z','\u0418':'I','\u0419':'Y','\u041A':'K',
+          '\u041B':'L','\u041C':'M','\u041D':'N','\u041E':'O','\u041F':'P','\u0420':'R','\u0421':'S','\u0422':'T','\u0423':'U','\u0424':'F',
+          '\u0425':'X','\u0427':'Ch','\u0428':'Sh','\u042A':"'",'\u042B':'I','\u042C':'','\u042D':'E','\u042E':'Yu','\u042F':'Ya','\u0401':'Yo',
+          '\u040E':"O'",'\u049A':'Q','\u0492':"G'",'\u04B2':'H'
+        };
+        var vowels = '\u0430\u0435\u0451\u0438\u043E\u0443\u045E\u044D\u044E\u044F\u0410\u0415\u0401\u0418\u041E\u0423\u040E\u042D\u042E\u042F';
+        var letterRe = /[\u0430-\u044F\u0410-\u042F\u0451\u0401\u045E\u049B\u0493\u04B3\u040E\u049A\u0492\u04B2a-zA-Z]/;
+        var out = '';
+        for (var i = 0; i < src.length; i++) {
+          var ch = src[i], prev = i > 0 ? src[i - 1] : '';
+          if (ch === '\u0435' || ch === '\u0415') {
+            var start = !prev || !letterRe.test(prev);
+            var afterV = vowels.indexOf(prev) !== -1 || prev === '\u044A' || prev === '\u044C';
+            out += (start || afterV) ? (ch === '\u0415' ? 'Ye' : 'ye') : (ch === '\u0415' ? 'E' : 'e');
+          } else if (ch === '\u0446' || ch === '\u0426') {
+            var pv = prev && vowels.indexOf(prev) !== -1;
+            var rep = pv ? 'ts' : 's';
+            out += (ch === '\u0426') ? (rep.charAt(0).toUpperCase() + rep.slice(1)) : rep;
+          } else {
+            out += Object.prototype.hasOwnProperty.call(map, ch) ? map[ch] : ch;
+          }
+        }
+        return out;
+      }
+
+      function cleanUzbek(raw) {
+        var t = String(raw || '').replace(/\r\n/g, '\n')
+          .replace(/[\u2018\u2019\u02BC\u02BB\u0060\u00B4]/g, "'")
+          .replace(/[\u201C\u201D\u00AB\u00BB]/g, '"')
+          .replace(/\u00D6/g, "O'").replace(/\u00F6/g, "o'")
+          .replace(/\u011E/g, "G'").replace(/\u011F/g, "g'")
+          .replace(/\u015E/g, 'Sh').replace(/\u015F/g, 'sh')
+          .replace(/\u00C7/g, 'Ch').replace(/\u00E7/g, 'ch')
+          .replace(/\bHotirjam\b/g, 'Xotirjam').replace(/\bhotirjam\b/g, 'xotirjam');
+        var lines = t.split('\n'), res = [], blanks = 0;
+        for (var i = 0; i < lines.length; i++) {
+          var l = lines[i].replace(/[ \t]+/g, ' ').trim();
+          if (!l) { blanks++; if (blanks <= 1 && res.length) res.push(''); }
+          else { blanks = 0; res.push(l); }
+        }
+        return res.join('\n').trim();
+      }
+
+      function stripTags(raw) {
+        return String(raw || '').split('\n').filter(function (l) { return !/^\s*\[[^\]]+\]\s*$/.test(l); }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+      }
+
+      function autoTag(raw) {
+        var clean = stripTags(raw);
+        if (!clean) return '';
+        var blocks = clean.split(/\n\s*\n/), stanzas = [];
+        for (var i = 0; i < blocks.length; i++) {
+          var ls = blocks[i].split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+          if (!ls.length) continue;
+          if (ls.length >= 6) {
+            for (var k = 0; k < ls.length; k += 4) stanzas.push(ls.slice(k, k + 4));
+          } else stanzas.push(ls);
+        }
+        var plan = stanzas.length <= 2 ? ['Verse 1', 'Chorus'] :
+          stanzas.length === 3 ? ['Verse 1', 'Chorus', 'Verse 2'] :
+          stanzas.length === 4 ? ['Verse 1', 'Chorus', 'Verse 2', 'Outro'] :
+          ['Verse 1', 'Chorus', 'Verse 2', 'Bridge', 'Chorus'];
+        var parts = ['[Intro]'];
+        for (var j = 0; j < stanzas.length; j++) {
+          var sec = plan[j] || (j === stanzas.length - 1 ? 'Outro' : 'Verse ' + j);
+          parts.push('[' + sec + ']\n' + stanzas[j].join('\n'));
+        }
+        parts.push('[End]');
+        return parts.join('\n\n');
+      }
+
+      function getLyricsStats(raw) {
+        var clean = stripTags(raw);
+        var lines = clean ? clean.split('\n').filter(function (l) { return l.trim(); }) : [];
+        var words = clean ? clean.split(/\s+/).filter(Boolean) : [];
+        var estSec = words.length ? Math.round((words.length / 1.9) + 20) : 0;
+        return { lines: lines.length, words: words.length, estSec: estSec };
+      }
+
+      function getDurationCue() {
+        if (state.duration <= 90) return 'short radio edit, ~' + fmtTime(state.duration) + ' duration';
+        if (state.duration >= 240) return 'extended full song, ~' + fmtTime(state.duration) + ' duration';
+        return '~' + fmtTime(state.duration) + ' duration, concise arrangement';
+      }
+
+      function buildStylePrompt(overrideOpts) {
+        var opts = overrideOpts || {};
+        var parts = [];
+        var gList = opts.genres || state.genres;
+        for (var i = 0; i < gList.length; i++) {
+          var g = findById(GENRES, gList[i]);
+          if (g) parts.push(g.en);
+        }
+        for (var cs = 0; cs < state.customStyles.length; cs++) parts.push(state.customStyles[cs]);
+
+        var vt = findById(VOICE_TYPES, state.voiceType);
+        if (vt) parts.push(vt.en);
+        if (state.voiceType !== 'instrumental') {
+          var allT = TIMBRES.female.concat(TIMBRES.male, TIMBRES.shared);
+          for (var t = 0; t < state.timbres.length; t++) {
+            var tob = findById(allT, state.timbres[t]);
+            if (tob) parts.push(tob.en);
+          }
+        }
+
+        var mList = opts.moods || state.moods;
+        for (var m = 0; m < mList.length; m++) {
+          var mob = findById(MOODS, mList[m]);
+          if (mob) parts.push(mob.en);
+        }
+
+        parts.push((opts.bpm || state.bpm) + ' BPM');
+        parts.push(getDurationCue());
+
+        if (state.activeInst.length > 0) {
+          for (var k = 0; k < state.activeInst.length; k++) {
+            var ins = findInst(state.activeInst[k]);
+            if (ins) parts.push(ins.en);
+          }
+        } else if (state.genres.indexOf('acapella_choir') !== -1) {
+          parts.push('a cappella vocals only');
+        }
+
+        if (state.seamless) parts.push('seamless flow, no long pauses');
+        if (state.clearUzbek && state.voiceType !== 'instrumental') parts.push('clear articulate Uzbek vocals');
+        if (opts.extra) parts.push(opts.extra);
+
+        return uniqueArr(parts).join(', ');
+      }
+
+      function buildExcludePrompt() {
+        var parts = [];
+        if (state.voiceType === 'instrumental') parts.push('no vocals');
+        for (var i = 0; i < state.exclInst.length; i++) {
+          var ins = findInst(state.exclInst[i]);
+          if (ins) parts.push('no ' + ins.en);
+        }
+        if (state.seamless) {
+          parts.push('long pauses');
+          parts.push('silence');
+        }
+        if (state.manualExclude && state.manualExclude.trim()) {
+          var mParts = state.manualExclude.split(',');
+          for (var j = 0; j < mParts.length; j++) {
+            var v = mParts[j].trim();
+            if (v) parts.push(v);
+          }
+        }
+        return uniqueArr(parts).join(', ');
+      }
+
+      function buildLyricsOutput() {
+        var text = String(state.lyrics || '').trim();
+        if (!text) return '';
+        if (state.seamless && /\[Outro\]/i.test(text) && !/\[Outro:[^\]]*seamless/i.test(text)) {
+          text = text.replace(/\[Outro\]/i, '[Outro: seamless fade, no pauses]');
+        }
+        return text;
+      }
+
+      function buildCoverPrompts() {
+        var t = (state.title || 'Uzbek song').trim();
+        return [
+          { name: "Milliy tabiat & cholg'ular", prompt: 'Central Asian mountain sunrise with traditional Uzbek instruments, turquoise and gold accents, album cover inspired by "' + t + '", no text' },
+          { name: 'Pop-art vektor', prompt: 'Modern vibrant pop-art vector album cover illustration, bold geometric shapes, energetic music waves, inspired by "' + t + '", square 1:1, no text' },
+          { name: '3D illyustratsiya', prompt: 'Sleek 3D glossy music studio illustration, floating golden microphone and glowing sound ribbons, soft depth of field, inspired by "' + t + '", no text' },
+          { name: 'Fantastik badiiy', prompt: 'Dreamy ethereal digital painting of spring blossoms under starry golden sky, poetic atmosphere, inspired by "' + t + '", album cover art, no text' }
+        ];
+      }
+
+      function snapshotForUndo() {
+        undoModSnapshot = JSON.parse(JSON.stringify({
+          voiceType: state.voiceType, timbres: state.timbres, genres: state.genres,
+          customStyles: state.customStyles, moods: state.moods, bpm: state.bpm,
+          duration: state.duration, activeInst: state.activeInst, exclInst: state.exclInst,
+          seamless: state.seamless, clearUzbek: state.clearUzbek
+        }));
+      }
+
+      function applySmartModification(rawText) {
+        var req = String(rawText || '').trim();
+        if (!req) { showToast("O'zgartirish so'rovini kiriting"); return; }
+
+        snapshotForUndo();
+        var lower = req.toLowerCase();
+        var changes = [];
+
+        if (/(instrumental|ovozsiz)/.test(lower)) { state.voiceType = 'instrumental'; changes.push('Instrumental (ovozsiz)'); }
+        else if (/duet/.test(lower)) { state.voiceType = 'duet'; changes.push('Duet'); }
+        else if (/xor/.test(lower)) { state.voiceType = 'choir'; changes.push('Xor'); }
+        else if (/(erkak|yigit|o'g'il|tenor|bariton|bass|chuqur)/.test(lower)) {
+          state.voiceType = 'male';
+          state.timbres = state.timbres.filter(function (x) { return ['soprano', 'mezzo', 'alto', 'bright', 'soft', 'folk_uz', 'breathy', 'modern_pop'].indexOf(x) === -1; });
+          if (/tenor/.test(lower)) state.timbres = uniqueArr(['tenor'].concat(state.timbres));
+          if (/bariton/.test(lower)) state.timbres = uniqueArr(['baritone'].concat(state.timbres));
+          if (/bass/.test(lower)) state.timbres = uniqueArr(['bass'].concat(state.timbres));
+          if (/chuqur/.test(lower)) state.timbres = uniqueArr(['deep'].concat(state.timbres));
+          changes.push('Erkak ovozi');
+        } else if (/(ayol|qiz|soprano|alto|mezzo)/.test(lower)) {
+          state.voiceType = 'female';
+          state.timbres = state.timbres.filter(function (x) { return ['tenor', 'baritone', 'bass', 'soft_nasheed', 'strong', 'deep', 'folk', 'raspy'].indexOf(x) === -1; });
+          if (/soprano/.test(lower)) state.timbres = uniqueArr(['soprano'].concat(state.timbres));
+          if (/alto/.test(lower)) state.timbres = uniqueArr(['alto'].concat(state.timbres));
+          if (/mezzo/.test(lower)) state.timbres = uniqueArr(['mezzo'].concat(state.timbres));
+          changes.push('Ayol ovozi');
+        }
+
+        if (/(xalqona|xonish|vibrato)/.test(lower)) {
+          state.timbres = uniqueArr(['vibrato', state.voiceType === 'female' ? 'folk_uz' : 'folk'].concat(state.timbres));
+          changes.push('Xalqona ohang / vibrato');
+        }
+        if (/(konsert|jonli)/.test(lower)) {
+          state.timbres = uniqueArr(['live'].concat(state.timbres));
+          changes.push('Jonli konsert ovozi');
+        }
+        if (/(intim|nafasli|studiya)/.test(lower)) {
+          state.timbres = uniqueArr(['studio_intimate'].concat(state.timbres));
+          changes.push('Intim studiya ovozi');
+        }
+
+        var genreMap = [
+          [/folk/, 'uzbek_folk_pop'], [/milliy/, 'uzbek_folk_pop'], [/ballada|lirik/, 'lirik_ballada'],
+          [/nasheed|nashid/, 'modern_soft_nasheed'], [/rock|rok/, 'pop_rock'],
+          [/disko|synth/, 'synth_pop_disco'], [/house|tropical/, 'tropical_house'],
+          [/orkestr/, 'oriental_orchestral'], [/gimn|anthem/, 'epic_anthem'],
+          [/akapella|acapella/, 'acapella_choir'], [/rap|hip-hop/, 'rap_hiphop'],
+          [/retro/, 'retro_estrada'], [/akustik/, 'acoustic_folk_pop'],
+          [/cinematic/, 'cinematic'], [/lofi/, 'lofi_chill'], [/pop dance/, 'pop_dance']
+        ];
+        for (var gm = 0; gm < genreMap.length; gm++) {
+          if (genreMap[gm][0].test(lower)) {
+            var gid = genreMap[gm][1];
+            if (state.genres.indexOf(gid) === -1) {
+              state.genres = [gid].concat(state.genres).slice(0, 2);
+              var gob = findById(GENRES, gid);
+              changes.push('Uslub: ' + (gob ? gob.uz : gid));
+            }
+          }
+        }
+        if (/zamonaviy/.test(lower) && state.genres.indexOf('modern_pop') === -1) {
+          state.genres = ['modern_pop'].concat(state.genres).slice(0, 2);
+          changes.push('Zamonaviy pop');
+        }
+
+        var bpmMatch = lower.match(/(\d{2,3})\s*bpm/);
+        if (bpmMatch) {
+          state.bpm = Math.min(160, Math.max(60, parseInt(bpmMatch[1], 10)));
+          changes.push(state.bpm + ' BPM');
+        } else if (/(sho'x|shox|jonli|tez|dinamik|energiya)/.test(lower)) {
+          state.bpm = Math.min(160, state.bpm + 12);
+          state.moods = uniqueArr(['energiyali', 'quvnoq'].concat(state.moods)).slice(0, 3);
+          changes.push("+12 BPM (sho'xroq)");
+        } else if (/(sokin|sekin|mayin|yumshoq|xotirjam)/.test(lower)) {
+          state.bpm = Math.max(60, state.bpm - 14);
+          state.moods = uniqueArr(['sokin', 'xotirjam'].concat(state.moods)).slice(0, 3);
+          changes.push('-14 BPM (sokinroq)');
+        }
+
+        if (/bayramona/.test(lower)) { state.moods = uniqueArr(['bayramona'].concat(state.moods)).slice(0, 3); changes.push('Bayramona'); }
+        if (/tantanali/.test(lower)) { state.moods = uniqueArr(['tantanali'].concat(state.moods)).slice(0, 3); changes.push('Tantanali'); }
+        if (/(emotsional|ta'sirchan|tasirchan)/.test(lower)) { state.moods = uniqueArr(['tasirchan'].concat(state.moods)).slice(0, 3); changes.push("Ta'sirchan"); }
+        if (/quvnoq/.test(lower)) { state.moods = uniqueArr(['quvnoq'].concat(state.moods)).slice(0, 3); changes.push('Quvnoq'); }
+
+        var timeMatch = lower.match(/(\d):(\d{2})/);
+        var minMatch = lower.match(/(\d+(?:\.\d+)?)\s*(?:daqiqa|minut)/);
+        var secMatch = lower.match(/(\d{2,3})\s*(?:soniya|sekund)/);
+        if (timeMatch) {
+          state.duration = Math.min(300, Math.max(60, parseInt(timeMatch[1], 10) * 60 + parseInt(timeMatch[2], 10)));
+          changes.push('Vaqt: ' + fmtTime(state.duration));
+        } else if (minMatch) {
+          state.duration = Math.min(300, Math.max(60, Math.round(parseFloat(minMatch[1]) * 60)));
+          changes.push('Vaqt: ' + fmtTime(state.duration));
+        } else if (secMatch) {
+          state.duration = Math.min(300, Math.max(60, parseInt(secMatch[1], 10)));
+          changes.push('Vaqt: ' + fmtTime(state.duration));
+        } else if (/qisqa/.test(lower)) { state.duration = 90; changes.push('Vaqt: 1:30'); }
+        else if (/uzun/.test(lower)) { state.duration = 240; changes.push('Vaqt: 4:00'); }
+
+        if (/(pauzasiz|uzluksiz|pauzani olib)/.test(lower)) { state.seamless = true; changes.push('Pauzasiz uzluksiz'); }
+        if (/pauza bilan/.test(lower)) { state.seamless = false; changes.push('Pauza bilan'); }
+        if (/(talaffuz|aniq)/.test(lower)) { state.clearUzbek = true; changes.push("Aniq o'zbekcha talaffuz"); }
+
+        var clauses = lower.split(/[,;]+/);
+        var allInst = getAllInstruments();
+        var removedNames = [], addedNames = [];
+        var negRegex = /(olib tashla|olib|chiqar|bo'lmasin|bolmasin|kerak emas|o'chir|ochir|qo'shma|qoshma|yo'q|yoq|siz\b)/;
+
+        for (var c = 0; c < clauses.length; c++) {
+          var cl = clauses[c].trim();
+          var isNeg = negRegex.test(cl);
+          for (var ii = 0; ii < allInst.length; ii++) {
+            var inst = allInst[ii];
+            var uzLow = inst.uz.toLowerCase();
+            var enLow = inst.en.toLowerCase();
+            var uzRoot = uzLow.replace(/(ni|ning|ga|siz)$/, '');
+            if (cl.indexOf(uzRoot) !== -1 || cl.indexOf(enLow) !== -1) {
+              if (isNeg) {
+                state.activeInst = state.activeInst.filter(function (x) { return x !== inst.id; });
+                if (state.exclInst.indexOf(inst.id) === -1) state.exclInst.push(inst.id);
+                removedNames.push(inst.uz);
+              } else {
+                state.exclInst = state.exclInst.filter(function (x) { return x !== inst.id; });
+                if (state.activeInst.indexOf(inst.id) === -1) state.activeInst.push(inst.id);
+                addedNames.push(inst.uz);
+              }
+            }
+          }
+        }
+        if (removedNames.length) changes.push(uniqueArr(removedNames).join(', ') + ' olib tashlandi');
+        if (addedNames.length) changes.push(uniqueArr(addedNames).join(', ') + " qo'shildi");
+
+        state.presetId = '';
+        saveState();
+        renderAll();
+
+        var log = $('modLog');
+        var logTxt = $('modLogText');
+        if (changes.length) {
+          var summary = "\u2713 Qo'llandi: " + changes.join('; ');
+          if (log && logTxt) { logTxt.textContent = summary; log.classList.remove('hidden'); }
+          showToast(summary);
+        } else {
+          showToast("Aniq buyruq topilmadi \u2014 misol: \u00ABchuqur bariton, doira olib tashla, 2:30\u00BB");
+        }
+      }
+
+      function generateVariants() {
+        var box = $('variantsContainer');
+        if (!box) return;
+        var v1 = buildStylePrompt({ extra: 'warm analog mix, wide stereo' });
+        var v2 = buildStylePrompt({ bpm: Math.min(160, state.bpm + 8), extra: 'dynamic radio polish' });
+        var v3 = buildStylePrompt({ bpm: Math.max(60, state.bpm - 8), extra: 'intimate studio acoustic feel' });
+        var list = [
+          { title: 'Variant A (Analog issiq)', text: v1 },
+          { title: 'Variant B (Dinamik radio)', text: v2 },
+          { title: 'Variant C (Intim studiya)', text: v3 }
+        ];
+        box.innerHTML = '';
+        for (var i = 0; i < list.length; i++) {
+          (function (item) {
+            var card = document.createElement('div');
+            card.className = 'variant-card';
+            card.innerHTML = '<div style="font-size:11.5px;font-weight:800;margin-bottom:4px;color:var(--primary-text);">' + esc(item.title) + '</div>' +
+              '<div class="variant-text">' + esc(item.text) + '</div>';
+            var btnRow = document.createElement('div');
+            btnRow.style.cssText = 'display:flex;gap:6px;';
+            var cBtn = document.createElement('button');
+            cBtn.type = 'button'; cBtn.className = 'btn btn-soft btn-xs'; cBtn.textContent = 'Nusxalash';
+            cBtn.addEventListener('click', function () { copyWithFallback(item.text, item.title); });
+            var aBtn = document.createElement('button');
+            aBtn.type = 'button'; aBtn.className = 'btn btn-primary btn-xs'; aBtn.textContent = "Qo'llash";
+            aBtn.addEventListener('click', function () {
+              state.customStyles = uniqueArr(state.customStyles.concat([item.title.indexOf('Analog') !== -1 ? 'warm analog mix' : item.title.indexOf('radio') !== -1 ? 'dynamic radio polish' : 'intimate studio feel']));
+              saveState(); renderAll(); showToast(item.title + " qo'llandi!");
+            });
+            btnRow.appendChild(aBtn); btnRow.appendChild(cBtn);
+            card.appendChild(btnRow);
+            box.appendChild(card);
+          })(list[i]);
+        }
+        box.classList.remove('hidden');
+      }
+
+      function showToast(msg, withSunoLink) {
+        var el = $('toast');
+        if (!el) return;
+        if (toastTimer) clearTimeout(toastTimer);
+        el.innerHTML = esc(msg) + (withSunoLink ? ' <a href="https://suno.com/create" target="_blank" rel="noopener noreferrer">Suno.com ni ochish \u2197</a>' : '');
+        el.classList.add('show');
+        toastTimer = setTimeout(function () { el.classList.remove('show'); }, withSunoLink ? 4200 : 2800);
+      }
+
+      function copySync(text) {
+        var val = String(text || '');
+        if (!val) return false;
+        var ok = false, temp = null;
+        try {
+          temp = document.createElement('textarea');
+          temp.value = val;
+          temp.setAttribute('readonly', '');
+          temp.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;';
+          document.body.appendChild(temp);
+          temp.focus(); temp.select(); temp.setSelectionRange(0, val.length);
+          ok = document.execCommand('copy');
+        } catch (e) { ok = false; }
+        finally { if (temp && temp.parentNode) temp.parentNode.removeChild(temp); }
+        return ok;
+      }
+
+      function openCopyModal(text, title) {
+        var m = $('copyModal'), ta = $('copyModalText'), h = $('copyModalTitle');
+        if (!m || !ta) return;
+        if (h) h.textContent = title || "Qo'lda nusxalash";
+        ta.value = String(text || '');
+        m.classList.add('open');
+        setTimeout(function () { try { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); } catch (e) {} }, 60);
+      }
+
+      function copyWithFallback(text, label, checkKey) {
+        var val = String(text || '');
+        if (!val.trim()) { showToast(label + " bo'sh"); return; }
+        if (checkKey) { state.checklist[checkKey] = true; renderChecklist(); }
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(val).then(function () {
+            showToast(label + ' nusxalandi!', true);
+          }).catch(function () {
+            if (copySync(val)) showToast(label + ' nusxalandi!', true);
+            else openCopyModal(val, label);
+          });
+        } else {
+          if (copySync(val)) showToast(label + ' nusxalandi!', true);
+          else openCopyModal(val, label);
+        }
+      }
+
+      var PACK_PREFIX = 'SUNO_STUDIYA_PACK:';
+      var seqState = { open: false, step: 0 };
+
+      function getTransferPayload() {
+        var isInst = state.voiceType === 'instrumental';
+        return {
+          v: 1, title: String(state.title || '').trim(),
+          lyrics: isInst ? '' : buildLyricsOutput(),
+          style: buildStylePrompt(), exclude: buildExcludePrompt(),
+          instrumental: isInst, duration: state.duration, bpm: state.bpm
+        };
+      }
+      function buildTransferPacket() { return PACK_PREFIX + JSON.stringify(getTransferPayload()); }
+      function buildSunoAutoUrl() {
+        var base = 'https://suno.com/create';
+        try {
+          var enc = encodeURIComponent(JSON.stringify(getTransferPayload()));
+          if (enc.length <= 7000) return base + '#suno_studiya=' + enc;
+        } catch (e) {}
+        return base;
+      }
+      function getSeqItems() {
+        return [
+          { key: 'title', label: 'Title', text: String(state.title || '').trim() },
+          { key: 'lyrics', label: 'Lyrics', text: state.voiceType === 'instrumental' ? '' : buildLyricsOutput() },
+          { key: 'style', label: 'Style of Music', text: buildStylePrompt() },
+          { key: 'exclude', label: 'Exclude Styles', text: buildExcludePrompt() }
+        ];
+      }
+
+      function sunoAutofillRunner(E) {
+        var P = 'SUNO_STUDIYA_PACK:';
+        var HK = 'suno_studiya=';
+        var old = document.getElementById('__ss_bar');
+        if (old && old.parentNode) { old.parentNode.removeChild(old); }
+        var bar = document.createElement('div');
+        bar.id = '__ss_bar';
+        bar.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:2147483647;background:#0f172a;color:#f8fafc;border:1.5px solid #6366f1;border-radius:14px;padding:12px;width:310px;max-width:92vw;font:13px/1.4 system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.45)';
+        document.body.appendChild(bar);
+        function msg(txt, err) {
+          var m = bar.querySelector('#__ss_m');
+          if (m) { m.textContent = txt; m.style.color = err ? '#fda4af' : '#6ee7b7'; }
+        }
+        function setVal(el, v) {
+          if (!el || v == null) { return false; }
+          try {
+            if (el.isContentEditable) {
+              el.focus(); document.execCommand('selectAll', false, null); document.execCommand('insertText', false, v); return true;
+            }
+            var pr = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+            var d = Object.getOwnPropertyDescriptor(pr, 'value');
+            var prev = el.value;
+            if (d && d.set) { d.set.call(el, v); } else { el.value = v; }
+            if (el._valueTracker) { el._valueTracker.setValue(prev); }
+            try { el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: v })); }
+            catch (ie) { el.dispatchEvent(new Event('input', { bubbles: true })); }
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            el.focus(); return true;
+          } catch (e) { return false; }
+        }
+        function vis(el) {
+          if (!el) { return false; }
+          var r = el.getBoundingClientRect();
+          return r.width > 20 && r.height > 14 && getComputedStyle(el).visibility !== 'hidden';
+        }
+        function sig(el) {
+          var s = (el.getAttribute('placeholder') || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('data-testid') || '') + ' ' + (el.id || '') + ' ' + (el.name || '');
+          var p = el.parentElement;
+          for (var i = 0; i < 4 && p; i++) {
+            if (p.querySelectorAll('textarea,input').length > 1) { break; }
+            var lb = p.querySelector('label,h3,h4,span,p');
+            if (lb && lb.textContent && lb.textContent.length < 44) { s += ' ' + lb.textContent; }
+            p = p.parentElement;
+          }
+          return s.toLowerCase();
+        }
+        function isOn(el) {
+          var ds = el.getAttribute('data-state');
+          return el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-pressed') === 'true' || el.getAttribute('aria-selected') === 'true' || ds === 'active' || ds === 'checked';
+        }
+        function clkText(re) {
+          var bs = document.querySelectorAll('button,[role=tab],[role=button]');
+          for (var i = 0; i < bs.length; i++) {
+            var t = (bs[i].textContent || '').trim();
+            if (t.length < 30 && re.test(t) && vis(bs[i]) && !isOn(bs[i])) {
+              try { bs[i].click(); } catch (e) {}
+              return true;
+            }
+          }
+          return false;
+        }
+        function findFields() {
+          var nodes = document.querySelectorAll('textarea,input[type=text],input:not([type]),[contenteditable=true]');
+          var all = [];
+          for (var k = 0; k < nodes.length; k++) {
+            if (vis(nodes[k]) && !bar.contains(nodes[k])) { all.push(nodes[k]); }
+          }
+          var f = { title: null, lyrics: null, style: null, exclude: null };
+          var used = [];
+          function pick(re, tagOnly, notRe) {
+            for (var i = 0; i < all.length; i++) {
+              var el = all[i];
+              if (used.indexOf(el) !== -1) { continue; }
+              if (tagOnly && el.tagName !== tagOnly && !(tagOnly === 'TEXTAREA' && el.isContentEditable)) { continue; }
+              var s = sig(el);
+              if (notRe && notRe.test(s)) { continue; }
+              if (re.test(s)) { used.push(el); return el; }
+            }
+            return null;
+          }
+          f.exclude = pick(/exclude|avoid|istisno|don.t include|without/, null, /search/);
+          f.title = pick(/song title|track title|title|track name|nomi/, 'INPUT', /search|exclude|style/);
+          f.style = pick(/style of music|enter style|describe.*sound|style prompt|styles?\b|genre|uslub/, null, /exclude|search|title|lyric/);
+          f.lyrics = pick(/write some lyric|enter your own|add lyric|lyric|matn|she.r/, 'TEXTAREA', /style|exclude|title|search/);
+          var rest = all.filter(function (x) { return (x.tagName === 'TEXTAREA' || x.isContentEditable) && used.indexOf(x) === -1; });
+          rest.sort(function (a, b) { return b.getBoundingClientRect().height - a.getBoundingClientRect().height; });
+          if (!f.lyrics && rest.length) { f.lyrics = rest.shift(); used.push(f.lyrics); }
+          if (!f.style && rest.length) { f.style = rest.shift(); used.push(f.style); }
+          return f;
+        }
+        function setInst(want) {
+          if (typeof want !== 'boolean') { return; }
+          var els = document.querySelectorAll('input[type=checkbox],[role=switch],button');
+          for (var i = 0; i < els.length; i++) {
+            var el = els[i];
+            if (!vis(el) || bar.contains(el)) { continue; }
+            var t = sig(el) + ' ' + (el.textContent || '').toLowerCase();
+            if (/instrumental/.test(t) && t.length < 60) {
+              var hasAttr = el.type === 'checkbox' || el.getAttribute('aria-checked') != null || el.getAttribute('aria-pressed') != null;
+              if (hasAttr) {
+                var cur = el.type === 'checkbox' ? el.checked : isOn(el);
+                if (cur !== want) { try { el.click(); } catch (e) {} }
+                return;
+              }
+            }
+          }
+        }
+        function parse(s) {
+          s = String(s || '').trim();
+          var i = s.indexOf(P);
+          if (i !== -1) { s = s.slice(i + P.length).trim(); }
+          if (s.charAt(0) !== '{') { return null; }
+          try { return JSON.parse(s); } catch (e) { return null; }
+        }
+        function readHash() {
+          try {
+            var h = String(location.hash || '');
+            var idx = h.indexOf(HK);
+            if (idx === -1) { return null; }
+            var raw = h.slice(idx + HK.length).split('&')[0];
+            var obj = JSON.parse(decodeURIComponent(raw));
+            return (obj && typeof obj === 'object') ? obj : null;
+          } catch (e) { return null; }
+        }
+        function showBar(d, statusMsg, isErr) {
+          bar.innerHTML = '';
+          var h = document.createElement('div');
+          h.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px';
+          var titleSpan = document.createElement('span');
+          titleSpan.textContent = 'Suno Studiya \u2192 Avto';
+          var x = document.createElement('button');
+          x.textContent = '\u2715';
+          x.style.cssText = 'background:#334155;color:#fff;border:0;border-radius:6px;padding:2px 8px;cursor:pointer';
+          x.onclick = function () { if (bar.parentNode) { bar.parentNode.removeChild(bar); } };
+          h.appendChild(titleSpan); h.appendChild(x); bar.appendChild(h);
+          var m = document.createElement('div');
+          m.id = '__ss_m';
+          m.style.cssText = 'font-size:12px;margin-bottom:8px;color:' + (isErr ? '#fda4af' : '#6ee7b7');
+          m.textContent = statusMsg || 'Tayyor';
+          bar.appendChild(m);
+          if (d) {
+            var re = document.createElement('button');
+            re.textContent = "Qayta to'ldirish";
+            re.style.cssText = 'width:100%;background:#4f46e5;color:#fff;border:0;border-radius:8px;padding:7px;font-weight:700;cursor:pointer';
+            re.onclick = function () { fill(d, 0); };
+            bar.appendChild(re);
+          } else {
+            var ta = document.createElement('textarea');
+            ta.placeholder = 'SUNO_STUDIYA_PACK:{...} ni shu yerga joylang';
+            ta.rows = 3;
+            ta.style.cssText = 'width:100%;box-sizing:border-box;background:#1e293b;color:#f1f5f9;border:1px solid #475569;border-radius:8px;padding:6px;font-size:11px;margin-bottom:6px';
+            bar.appendChild(ta);
+            var go = document.createElement('button');
+            go.textContent = "To'ldirish";
+            go.style.cssText = 'width:100%;background:#4f46e5;color:#fff;border:0;border-radius:8px;padding:7px;font-weight:700;cursor:pointer';
+            go.onclick = function () { var p = parse(ta.value); if (p) { fill(p, 0); } else { msg('Paket topilmadi', true); } };
+            bar.appendChild(go);
+          }
+        }
+        function fill(d, tries) {
+          tries = tries || 0;
+          if (!d || typeof d !== 'object') { showBar(null, 'Format xato', true); return; }
+          if (location.hostname.indexOf('suno.com') === -1) {
+            showBar(d, 'Avval suno.com/create sahifasini oching!', true); return;
+          }
+          var f0 = findFields();
+          if (!f0.lyrics || !f0.style) { clkText(/^(custom|custom mode|advanced)$/i); }
+          setTimeout(function () {
+            var f = findFields();
+            if (!f.exclude && d.exclude) { clkText(/^(more|advanced)\s*options$/i); }
+            setTimeout(function () {
+              f = findFields();
+              var ok = [];
+              setInst(!!d.instrumental);
+              if (d.title && f.title && setVal(f.title, d.title)) { ok.push('Title'); }
+              if (d.lyrics && !d.instrumental && f.lyrics && setVal(f.lyrics, d.lyrics)) { ok.push('Lyrics'); }
+              if (d.style && f.style && setVal(f.style, d.style)) { ok.push('Style'); }
+              if (d.exclude && f.exclude && setVal(f.exclude, d.exclude)) { ok.push('Exclude'); }
+              if (ok.length) { showBar(d, "To'ldirildi: " + ok.join(', ') + '!', false); }
+              else if (tries < 6) { showBar(d, 'Suno yuklanmoqda... (' + (tries + 1) + ')', false); setTimeout(function () { fill(d, tries + 1); }, 450); }
+              else { showBar(d, 'Kataklar topilmadi \u2014 Custom/Advanced yoqing', true); }
+            }, 350);
+          }, 250);
+        }
+        var fromUrl = readHash();
+        if (E) { fill(E, 0); }
+        else if (fromUrl) { fill(fromUrl, 0); }
+        else { showBar(null, 'Paketni pastga joylab bosing', false); }
+      }
+
+      function getUniversalBookmarkletCode() {
+        var src = '(' + sunoAutofillRunner.toString() + ')(null);';
+        return 'javascript:' + encodeURIComponent(src.replace(/\r?\n\s*/g, ' ').replace(/\s{2,}/g, ' ').trim());
+      }
+      function getConsoleScript() {
+        var json = JSON.stringify(getTransferPayload()).split('</').join('<\\/');
+        return '(' + sunoAutofillRunner.toString() + ')(' + json + ');';
+      }
+      function buildUserscriptCode() {
+        return '// ==UserScript==\n// @name Suno Studiya Avto-To\'ldiruvchi\n// @match https://suno.com/create*\n// @grant none\n// @run-at document-idle\n// ==/UserScript==\n(function(){ if(String(location.hash||"").indexOf("suno_studiya=")===-1)return; setTimeout(function(){('+sunoAutofillRunner.toString()+')(null);},1200); })();\n';
+      }
+
+      function renderSeqBar() {
+        var bar = $('seqBar'); if (!bar) return;
+        bar.classList.toggle('hidden', !seqState.open);
+        if (!seqState.open) return;
+        var items = getSeqItems();
+        var dots = document.querySelectorAll('#seqDots .seq-dot');
+        for (var i = 0; i < dots.length; i++) {
+          dots[i].classList.toggle('active', i === seqState.step);
+          dots[i].classList.toggle('done', !!state.checklist[items[i].key]);
+        }
+        var btn = $('btnSeqCopyNext');
+        if (btn) {
+          var cur = items[seqState.step];
+          var allDone = items.every(function (it) { return !!state.checklist[it.key]; });
+          btn.textContent = allDone && seqState.step === 0 ? '\u2713 Hammasi olindi! (1/4 qayta)' : (seqState.step + 1) + '/4 ' + cur.label + ' ni nusxalash';
+        }
+      }
+
+      function updateTransferArtifacts(force) {
+        var bm = $('bookmarkletLink');
+        if (bm && !bm.getAttribute('data-ready')) { bm.setAttribute('href', getUniversalBookmarkletCode()); bm.setAttribute('data-ready', '1'); }
+        var autoUrl = buildSunoAutoUrl();
+        var bMain = $('btnAutoSendSuno'); if (bMain) bMain.setAttribute('href', autoUrl);
+        var bMod = $('btnModalSendSuno'); if (bMod) bMod.setAttribute('href', autoUrl);
+        var modal = $('autoTransferModal'), cs = $('consoleScriptText');
+        if (cs && (force || (modal && modal.classList.contains('open')))) cs.value = getConsoleScript();
+        renderSeqBar();
+      }
+
+      function serializeCleanAppHtml() {
+        var root = document.documentElement.cloneNode(true);
+        root.classList.remove('dark');
+        var clearIds = ['presetsBar', 'voiceTypeGrid', 'timbreChips', 'vocalPresetsGrid', 'genreChips', 'customStyleChips', 'moodChips', 'durationPills', 'activeInstChips', 'exclInstChips', 'nationalInstGrid', 'modernInstGrid', 'quickModChips', 'excludeQuickChips', 'sectionTagChips', 'coverPromptsList', 'draftsList', 'titleSuggestions', 'variantsContainer'];
+        for (var i = 0; i < clearIds.length; i++) { var n = root.querySelector('#' + clearIds[i]); if (n) n.innerHTML = ''; }
+        var hideIds = ['storageNotice', 'iframeNotice', 'dlFrameWarning', 'modLog', 'variantsContainer', 'titleSuggestions', 'seqBar', 'btnUndoLyrics', 'draftCountMobile'];
+        for (var j = 0; j < hideIds.length; j++) { var hn = root.querySelector('#' + hideIds[j]); if (hn) hn.classList.add('hidden'); }
+        var modals = root.querySelectorAll('.modal-backdrop');
+        for (var m = 0; m < modals.length; m++) modals[m].classList.remove('open');
+        var toastEl = root.querySelector('#toast'); if (toastEl) { toastEl.classList.remove('show'); toastEl.innerHTML = ''; }
+        var bm = root.querySelector('#bookmarkletLink'); if (bm) { bm.removeAttribute('data-ready'); bm.setAttribute('href', '#'); }
+        var bMain = root.querySelector('#btnAutoSendSuno'); if (bMain) bMain.setAttribute('href', 'https://suno.com/create');
+        var bMod = root.querySelector('#btnModalSendSuno'); if (bMod) bMod.setAttribute('href', 'https://suno.com/create');
+        return '<!DOCTYPE html>\n' + root.outerHTML;
+      }
+
+      function tryDownloadIndexHtml() {
+        var html = serializeCleanAppHtml();
+        try {
+          var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          var url = URL.createObjectURL(blob), a = document.createElement('a');
+          a.href = url; a.download = 'index.html'; a.style.display = 'none';
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+          showToast('index.html yuklash boshlandi!');
+        } catch (e) { showToast('Yuklab olish cheklangan \u2014 Ulashish yoki Nusxalashdan foydalaning.'); }
+      }
+
+      function shareIndexHtmlFile() {
+        var html = serializeCleanAppHtml();
+        try {
+          if (navigator.share && typeof File === 'function') {
+            var file = new File([html], 'index.html', { type: 'text/html' });
+            if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+              navigator.share({ title: 'Suno Studiya (index.html)', files: [file] })
+                .then(function () { showToast('index.html ulashildi!'); })
+                .catch(function () {});
+              return;
+            }
+          }
+        } catch (e) {}
+        showToast("Ulashish qo'llab-quvvatlanmaydi \u2014 Kodni nusxalashdan foydalaning.");
+      }
+
+      function applyTheme(t) {
+        var d = t === 'dark';
+        document.documentElement.classList.toggle('dark', d);
+        var s = $('themeIconSun'), m = $('themeIconMoon');
+        if (s) s.classList.toggle('hidden', !d);
+        if (m) m.classList.toggle('hidden', d);
+      }
+
+      function updatePanels() {
+        var desk = isDesktop();
+        ['sher', 'uslub', 'saqlangan'].forEach(function (id) {
+          var el = $('panel-' + id); if (!el) return;
+          if (desk) el.classList.toggle('hidden', id !== (state.activeTab === 'natija' ? 'sher' : state.activeTab));
+          else el.classList.toggle('hidden', id !== state.activeTab);
+        });
+        var nat = $('panel-natija'); if (nat) nat.classList.toggle('hidden', !desk && state.activeTab !== 'natija');
+        if (state.activeTab === 'natija') { var dot = $('natijaPulseDot'); if (dot) dot.classList.add('hidden'); }
+        document.querySelectorAll('.desktop-tab-btn').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-tab') === (state.activeTab === 'natija' ? 'sher' : state.activeTab));
+        });
+        document.querySelectorAll('.nav-btn').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-tab') === state.activeTab);
+        });
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab; updatePanels();
+        if (tab === 'saqlangan') renderDrafts();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function renderPresetsBar() {
+        var box = $('presetsBar'); if (!box) return;
+        box.innerHTML = '';
+        PRESETS.forEach(function (p) {
+          var btn = document.createElement('button'); btn.type = 'button';
+          btn.className = 'preset-pill' + (state.presetId === p.id ? ' active' : '');
+          btn.innerHTML = '<span class="preset-pill-name">' + esc(p.name) + '</span><span class="preset-pill-sub">' + esc(p.sub) + '</span>';
+          btn.addEventListener('click', function () {
+            state.presetId = p.id; state.voiceType = p.voiceType; state.timbres = p.timbres.slice();
+            state.genres = p.genres.slice(); state.moods = p.moods.slice(); state.bpm = p.bpm;
+            state.duration = p.duration; state.activeInst = p.activeInst.slice(); state.exclInst = p.exclInst.slice();
+            state.seamless = p.seamless; state.clearUzbek = p.clearUzbek;
+            saveState(); renderAll(); showToast("\u00AB" + p.name + "\u00BB andozasi qo'llandi");
+          });
+          box.appendChild(btn);
+        });
+      }
+
+      function renderVoiceSection() {
+        var vg = $('voiceTypeGrid');
+        if (vg) {
+          vg.innerHTML = '';
+          VOICE_TYPES.forEach(function (v) {
+            var b = document.createElement('button'); b.type = 'button';
+            b.className = 'voice-card' + (state.voiceType === v.id ? ' active' : '');
+            b.innerHTML = '<div class="voice-card-title">' + esc(v.label) + '</div><div class="voice-card-sub">' + esc(v.sub) + '</div>';
+            b.addEventListener('click', function () { state.voiceType = v.id; state.presetId = ''; saveState(); renderAll(); });
+            vg.appendChild(b);
+          });
+        }
+        var tc = $('timbreChips');
+        if (tc) {
+          tc.innerHTML = '';
+          var list = state.voiceType === 'male' ? TIMBRES.male.concat(TIMBRES.shared) :
+            state.voiceType === 'female' ? TIMBRES.female.concat(TIMBRES.shared) :
+            state.voiceType === 'instrumental' ? [] :
+            TIMBRES.female.slice(0, 4).concat(TIMBRES.male.slice(0, 4), TIMBRES.shared);
+          if (!list.length) tc.innerHTML = '<span class="helper-hint">Instrumental rejimda ovoz tembri ishlatilmaydi.</span>';
+          else list.forEach(function (t) {
+            var c = document.createElement('button'); c.type = 'button';
+            c.className = 'chip chip-sm' + (state.timbres.indexOf(t.id) !== -1 ? ' active' : '');
+            c.textContent = t.uz;
+            c.addEventListener('click', function () {
+              var idx = state.timbres.indexOf(t.id);
+              if (idx !== -1) state.timbres.splice(idx, 1); else state.timbres.push(t.id);
+              saveState(); renderAll();
+            });
+            tc.appendChild(c);
+          });
+        }
+        var vpg = $('vocalPresetsGrid');
+        if (vpg) {
+          vpg.innerHTML = '';
+          VOCAL_PROFILES.forEach(function (vp) {
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'vocal-preset-btn';
+            b.innerHTML = '<div class="vocal-preset-title">' + esc(vp.title) + '</div><div class="vocal-preset-desc">' + esc(vp.desc) + '</div>';
+            b.addEventListener('click', function () {
+              state.voiceType = vp.voiceType;
+              state.timbres = vp.timbres.slice();
+              state.presetId = '';
+              saveState(); renderAll();
+              showToast('\u00AB' + vp.title + "\u00BB ovoz xarakteri qo'llandi!");
+            });
+            vpg.appendChild(b);
+          });
+        }
+      }
+
+      function renderGenreMoodSection() {
+        var gc = $('genreChips');
+        if (gc) {
+          gc.innerHTML = '';
+          GENRES.forEach(function (g) {
+            var c = document.createElement('button'); c.type = 'button';
+            c.className = 'chip chip-sm' + (state.genres.indexOf(g.id) !== -1 ? ' active' : '');
+            c.textContent = g.uz;
+            c.addEventListener('click', function () {
+              var idx = state.genres.indexOf(g.id);
+              if (idx !== -1) state.genres.splice(idx, 1);
+              else { if (state.genres.length >= 2) state.genres.shift(); state.genres.push(g.id); }
+              state.presetId = ''; saveState(); renderAll();
+            });
+            gc.appendChild(c);
+          });
+        }
+        var gb = $('genreCountBadge'); if (gb) gb.textContent = state.genres.length + '/2';
+
+        var csc = $('customStyleChips');
+        if (csc) {
+          csc.innerHTML = '';
+          state.customStyles.forEach(function (st, i) {
+            var sp = document.createElement('span'); sp.className = 'chip chip-sm active';
+            sp.innerHTML = esc(st) + ' <button type="button" class="chip-act-btn">\u00D7</button>';
+            sp.querySelector('button').addEventListener('click', function () { state.customStyles.splice(i, 1); saveState(); renderAll(); });
+            csc.appendChild(sp);
+          });
+        }
+
+        var mc = $('moodChips');
+        if (mc) {
+          mc.innerHTML = '';
+          MOODS.forEach(function (m) {
+            var c = document.createElement('button'); c.type = 'button';
+            c.className = 'chip chip-sm' + (state.moods.indexOf(m.id) !== -1 ? ' active' : '');
+            c.textContent = m.uz;
+            c.addEventListener('click', function () {
+              var idx = state.moods.indexOf(m.id);
+              if (idx !== -1) state.moods.splice(idx, 1); else state.moods.push(m.id);
+              state.presetId = ''; saveState(); renderAll();
+            });
+            mc.appendChild(c);
+          });
+        }
+        var bs = $('bpmSlider'); if (bs) bs.value = String(state.bpm);
+        var bb = $('bpmBadge'); if (bb) bb.textContent = state.bpm + ' BPM';
+      }
+
+      function renderDurationSection() {
+        var dp = $('durationPills');
+        if (dp) {
+          dp.innerHTML = '';
+          DURATION_PRESETS.forEach(function (sec) {
+            var b = document.createElement('button'); b.type = 'button';
+            b.className = 'chip chip-sm' + (state.duration === sec ? ' active' : '');
+            b.textContent = fmtTime(sec);
+            b.addEventListener('click', function () { state.duration = sec; state.presetId = ''; saveState(); renderAll(); });
+            dp.appendChild(b);
+          });
+        }
+        var ds = $('durationSlider'); if (ds) ds.value = String(state.duration);
+        var db = $('durationBadge'); if (db) db.textContent = fmtTime(state.duration) + ' \u2022 ~' + (state.duration / 60).toFixed(1) + ' daqiqa';
+        var st = getLyricsStats(state.lyrics), box = $('durationStatus');
+        if (box) {
+          if (st.words === 0) { box.className = 'duration-status'; box.textContent = "Matn kiritilmagan \u2014 solishtirish uchun she'r yozing."; }
+          else {
+            var diff = st.estSec - state.duration;
+            if (Math.abs(diff) <= 35) { box.className = 'duration-status ok'; box.textContent = '\u2713 Matn uzunligi vaqtga mos (' + st.words + " so'z \u2248 " + fmtTime(st.estSec) + ', maqsad: ' + fmtTime(state.duration) + ').'; }
+            else if (diff < -35) { box.className = 'duration-status warn'; box.textContent = '\u26A0 Matn biroz qisqa (' + st.words + " so'z \u2248 " + fmtTime(st.estSec) + ').'; }
+            else { box.className = 'duration-status warn'; box.textContent = '\u26A0 Matn biroz uzun (' + st.words + " so'z \u2248 " + fmtTime(st.estSec) + ').'; }
+          }
+        }
+      }
+
+      function renderInstrumentsSection() {
+        var acBox = $('activeInstChips'), exBox = $('exclInstChips');
+        var acCnt = $('activeInstCount'), exCnt = $('exclInstCount');
+        if (acCnt) acCnt.textContent = String(state.activeInst.length);
+        if (exCnt) exCnt.textContent = String(state.exclInst.length);
+        if (acBox) {
+          acBox.innerHTML = '';
+          if (!state.activeInst.length) acBox.innerHTML = '<span class="helper-hint" style="margin:0;">Hozircha tanlanmagan</span>';
+          state.activeInst.forEach(function (id) {
+            var ins = findInst(id); if (!ins) return;
+            var sp = document.createElement('span'); sp.className = 'chip chip-sm chip-emerald';
+            sp.innerHTML = esc(ins.uz) + ' <button type="button" class="chip-act-btn" data-act="rem">\u00D7</button>';
+            sp.querySelector('[data-act="rem"]').addEventListener('click', function () {
+              state.activeInst = state.activeInst.filter(function (x) { return x !== id; }); saveState(); renderAll();
+            });
+            acBox.appendChild(sp);
+          });
+        }
+        if (exBox) {
+          exBox.innerHTML = '';
+          if (!state.exclInst.length) exBox.innerHTML = '<span class="helper-hint" style="margin:0;">Hozircha yo\'q</span>';
+          state.exclInst.forEach(function (id) {
+            var ins = findInst(id); if (!ins) return;
+            var sp = document.createElement('span'); sp.className = 'chip chip-sm chip-rose';
+            sp.innerHTML = 'no ' + esc(ins.en) + ' <button type="button" class="chip-act-btn">\u00D7</button>';
+            sp.querySelector('button').addEventListener('click', function () {
+              state.exclInst = state.exclInst.filter(function (x) { return x !== id; }); saveState(); renderAll();
+            });
+            exBox.appendChild(sp);
+          });
+        }
+        function fillGrid(elId, cat) {
+          var grid = $(elId); if (!grid) return;
+          grid.innerHTML = '';
+          getAllInstruments().filter(function (x) { return x.cat === cat; }).forEach(function (ins) {
+            var isA = state.activeInst.indexOf(ins.id) !== -1, isE = state.exclInst.indexOf(ins.id) !== -1;
+            var row = document.createElement('div');
+            row.className = 'inst-row' + (isA ? ' is-active' : (isE ? ' is-excluded' : ''));
+            row.innerHTML = '<div class="inst-info"><div class="inst-uz">' + esc(ins.uz) + '</div><div class="inst-en">' + esc(ins.en) + '</div></div>' +
+              '<div class="inst-btns"><button type="button" class="inst-btn add' + (isA ? ' on' : '') + '">+</button><button type="button" class="inst-btn rem' + (isE ? ' on' : '') + '">&#8722;</button></div>';
+            row.querySelector('.add').addEventListener('click', function () {
+              if (isA) state.activeInst = state.activeInst.filter(function (x) { return x !== ins.id; });
+              else { state.exclInst = state.exclInst.filter(function (x) { return x !== ins.id; }); state.activeInst.push(ins.id); }
+              state.presetId = ''; saveState(); renderAll();
+            });
+            row.querySelector('.rem').addEventListener('click', function () {
+              if (isE) state.exclInst = state.exclInst.filter(function (x) { return x !== ins.id; });
+              else { state.activeInst = state.activeInst.filter(function (x) { return x !== ins.id; }); state.exclInst.push(ins.id); }
+              state.presetId = ''; saveState(); renderAll();
+            });
+            grid.appendChild(row);
+          });
+        }
+        fillGrid('nationalInstGrid', 'national'); fillGrid('modernInstGrid', 'modern');
+      }
+
+      function renderQuickModsAndCovers() {
+        var qm = $('quickModChips');
+        if (qm && !qm.childNodes.length) {
+          QUICK_MODS.forEach(function (q) {
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'chip chip-sm'; b.textContent = q.label;
+            b.addEventListener('click', function () {
+              if (q.action === 'variants') generateVariants();
+              else { var mi = $('modInput'); if (mi) mi.value = q.req; applySmartModification(q.req); }
+            });
+            qm.appendChild(b);
+          });
+        }
+        var eq = $('excludeQuickChips');
+        if (eq) {
+          eq.innerHTML = '';
+          EXCLUDE_QUICK.forEach(function (opt) {
+            var active = state.manualExclude.toLowerCase().indexOf(opt.toLowerCase()) !== -1;
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'chip chip-sm' + (active ? ' chip-rose' : ''); b.textContent = opt;
+            b.addEventListener('click', function () {
+              var arr = state.manualExclude.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+              var idx = arr.map(function (x) { return x.toLowerCase(); }).indexOf(opt.toLowerCase());
+              if (idx !== -1) arr.splice(idx, 1); else arr.push(opt);
+              state.manualExclude = arr.join(', ');
+              var me = $('manualExcludeInput'); if (me) me.value = state.manualExclude;
+              saveState(); renderAll();
+            });
+            eq.appendChild(b);
+          });
+        }
+      }
+
+      function renderChecklist() {}
+
+      function renderOutputs() {
+        var st = getLyricsStats(state.lyrics);
+        var sl = $('statLines'), sw = $('statWords'), se = $('statEstDur');
+        if (sl) sl.textContent = st.lines + ' qator';
+        if (sw) sw.textContent = st.words + " so'z";
+        if (se) se.textContent = '~' + fmtTime(st.estSec);
+        var tIn = $('titleInput'); if (tIn && document.activeElement !== tIn) tIn.value = state.title;
+        var lIn = $('lyricsInput'); if (lIn && document.activeElement !== lIn) lIn.value = state.lyrics;
+        var meIn = $('manualExcludeInput'); if (meIn && document.activeElement !== meIn) meIn.value = state.manualExclude;
+        var sm = $('seamlessToggle'); if (sm) sm.checked = state.seamless;
+        var cu = $('clearUzbekToggle'); if (cu) cu.checked = state.clearUzbek;
+        var l2 = $('limitBtn200'), l1 = $('limitBtn1000');
+        if (l2) l2.classList.toggle('active', state.styleLimit === 200);
+        if (l1) l1.classList.toggle('active', state.styleLimit === 1000);
+
+        var styleStr = buildStylePrompt(), exclStr = buildExcludePrompt(), lyrStr = buildLyricsOutput();
+        var ot = $('outTitle'); if (ot) ot.value = state.title;
+        var ol = $('outLyrics'); if (ol) ol.value = lyrStr;
+        var os = $('outStyle'); if (os) os.value = styleStr;
+        var oe = $('outExclude'); if (oe) oe.value = exclStr;
+        var osc = $('outStyleCount');
+        if (osc) { osc.textContent = styleStr.length + ' / ' + state.styleLimit; osc.className = 'badge ' + (styleStr.length > state.styleLimit ? 'badge-danger' : 'badge-ok'); }
+        var strip = $('resultSummaryStrip');
+        if (strip) {
+          var vt = findById(VOICE_TYPES, state.voiceType), g1 = state.genres.length ? findById(GENRES, state.genres[0]) : null;
+          strip.innerHTML = '<span class="badge badge-primary">' + esc(vt ? vt.label : '') + '</span>' + (g1 ? '<span class="badge">' + esc(g1.uz) + '</span>' : '') + '<span class="badge">' + fmtTime(state.duration) + '</span><span class="badge">' + state.bpm + ' BPM</span><span class="badge badge-ok">' + state.activeInst.length + " cholg'u</span>";
+        }
+        var covBox = $('coverPromptsList');
+        if (covBox) {
+          covBox.innerHTML = '';
+          buildCoverPrompts().forEach(function (cp) {
+            var d = document.createElement('div'); d.className = 'variant-card';
+            d.innerHTML = '<div style="font-size:11.5px;font-weight:800;margin-bottom:4px;">' + esc(cp.name) + '</div><div class="variant-text">' + esc(cp.prompt) + '</div>';
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-soft btn-xs'; b.textContent = 'Nusxalash';
+            b.addEventListener('click', function () { copyWithFallback(cp.prompt, cp.name); });
+            d.appendChild(b); covBox.appendChild(d);
+          });
+        }
+        updateTransferArtifacts(false);
+      }
+
+      function renderDrafts() {
+        var drafts = loadDrafts();
+        var dc = $('draftCountDesktop'), mc = $('draftCountMobile');
+        if (dc) dc.textContent = String(drafts.length);
+        if (mc) { mc.textContent = String(drafts.length); mc.classList.toggle('hidden', drafts.length === 0); }
+        var box = $('draftsList'); if (!box) return;
+        if (!drafts.length) { box.innerHTML = '<div class="empty-box">Hozircha saqlangan qoralamalar yo\'q.</div>'; return; }
+        box.innerHTML = '';
+        drafts.forEach(function (d, idx) {
+          var item = document.createElement('div'); item.className = 'draft-item';
+          var vt = findById(VOICE_TYPES, d.voiceType), dt = d.savedAt ? new Date(d.savedAt).toLocaleDateString('uz-UZ') : '';
+          item.innerHTML = '<div class="draft-info"><p class="draft-title">' + esc(d.title || 'Nomsiz') + '</p><div class="draft-meta"><span class="badge">' + esc(vt ? vt.label : d.voiceType) + '</span><span class="badge">' + fmtTime(d.duration || 150) + '</span><span>' + esc(dt) + '</span></div></div>';
+          var acts = document.createElement('div'); acts.className = 'draft-actions';
+          var lb = document.createElement('button'); lb.type = 'button'; lb.className = 'btn btn-soft btn-xs'; lb.textContent = 'Yuklash';
+          lb.addEventListener('click', function () { Object.keys(d).forEach(function (k) { if (k !== 'id' && k !== 'savedAt') state[k] = d[k]; }); saveState(); renderAll(); switchTab('sher'); showToast('Qoralama yuklandi!'); });
+          var del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn-rose-soft btn-xs'; del.textContent = "O'chirish";
+          del.addEventListener('click', function () { var all = loadDrafts(); all.splice(idx, 1); saveDrafts(all); renderDrafts(); showToast("O'chirildi"); });
+          acts.appendChild(lb); acts.appendChild(del); item.appendChild(acts); box.appendChild(item);
+        });
+      }
+
+      function renderAll() {
+        renderPresetsBar(); renderVoiceSection(); renderGenreMoodSection(); renderDurationSection();
+        renderInstrumentsSection(); renderQuickModsAndCovers(); renderOutputs(); renderChecklist(); renderDrafts();
+      }
+
+      function bind(id, ev, fn) { var el = $(id); if (el) el.addEventListener(ev, fn); }
+
+      function bindEvents() {
+        bind('btnTheme', 'click', function () {
+          var next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+          applyTheme(next); safeStorage.set(KEY_THEME, next);
+        });
+        document.querySelectorAll('[data-tab]').forEach(function (b) {
+          b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
+        });
+        bind('btnGoUslub', 'click', function () { switchTab('uslub'); });
+        bind('btnJumpEditLyrics', 'click', function () { switchTab('sher'); setTimeout(function () { var ta = $('lyricsInput'); if (ta) try { ta.focus(); } catch (e) {} }, 80); });
+        window.addEventListener('resize', updatePanels);
+
+        bind('titleInput', 'input', function (e) { state.title = e.target.value; saveState(); renderOutputs(); });
+        bind('btnClearTitle', 'click', function () { state.title = ''; var t = $('titleInput'); if (t) { t.value = ''; t.focus(); } saveState(); renderOutputs(); });
+        bind('btnSuggestTitles', 'click', function () {
+          var box = $('titleSuggestions'); if (!box) return;
+          var clean = stripTags(state.lyrics);
+          var first = clean ? clean.split('\n')[0].replace(/[.,!?;:\x22()]+/g, '').trim().split(/\s+/).slice(0, 3).join(' ') : '';
+          var list = uniqueArr([first ? (first.charAt(0).toUpperCase() + first.slice(1)) : 'Bahor nafasi', "Yorug' orzular", 'Qalb sadosi', "Baxt yo'llari", "Shodlik qo'shig'i"]).slice(0, 5);
+          box.innerHTML = '';
+          list.forEach(function (s) {
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'chip chip-sm'; b.textContent = s;
+            b.addEventListener('click', function () { state.title = s; var ti = $('titleInput'); if (ti) ti.value = s; box.classList.add('hidden'); saveState(); renderOutputs(); });
+            box.appendChild(b);
+          });
+          box.classList.remove('hidden');
+        });
+
+        function syncLyrics() { var ta = $('lyricsInput'); if (!ta) return; state.lyrics = ta.value; saveState(); renderOutputs(); renderDurationSection(); }
+        bind('lyricsInput', 'input', syncLyrics);
+        bind('lyricsInput', 'paste', function () { setTimeout(syncLyrics, 0); });
+        bind('lyricsInput', 'compositionend', syncLyrics);
+
+        bind('btnClearLyrics', 'click', function () {
+          if (state.lyrics) { undoLyricsBuf = state.lyrics; $('btnUndoLyrics').classList.remove('hidden'); }
+          state.lyrics = ''; var ta = $('lyricsInput'); if (ta) { ta.value = ''; ta.focus(); }
+          saveState(); renderOutputs(); renderDurationSection(); showToast("She'r tozalandi");
+        });
+        bind('btnUndoLyrics', 'click', function () {
+          if (!undoLyricsBuf) return;
+          state.lyrics = undoLyricsBuf; undoLyricsBuf = ''; $('btnUndoLyrics').classList.add('hidden');
+          var ta = $('lyricsInput'); if (ta) ta.value = state.lyrics;
+          saveState(); renderOutputs(); renderDurationSection(); showToast("She'r qaytarildi!");
+        });
+        bind('btnPasteLyrics', 'click', function () {
+          if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+            navigator.clipboard.readText().then(function (txt) {
+              if (txt && txt.trim()) {
+                if (state.lyrics) { undoLyricsBuf = state.lyrics; $('btnUndoLyrics').classList.remove('hidden'); }
+                state.lyrics = txt; saveState(); renderOutputs(); renderDurationSection(); showToast('Buferdan joylandi!');
+              } else $('pasteModal').classList.add('open');
+            }).catch(function () { $('pasteModal').classList.add('open'); });
+          } else $('pasteModal').classList.add('open');
+        });
+        bind('importTxtFile', 'change', function (e) {
+          var f = e.target.files && e.target.files[0]; if (!f) return;
+          var r = new FileReader();
+          r.onload = function () {
+            if (state.lyrics) { undoLyricsBuf = state.lyrics; $('btnUndoLyrics').classList.remove('hidden'); }
+            state.lyrics = String(r.result || ''); saveState(); renderOutputs(); renderDurationSection(); showToast('Fayl yuklandi!');
+          };
+          r.readAsText(f, 'UTF-8'); e.target.value = '';
+        });
+
+        bind('btnCyrToLat', 'click', function () { if (!state.lyrics.trim()) return; undoLyricsBuf = state.lyrics; $('btnUndoLyrics').classList.remove('hidden'); state.lyrics = cyrToLat(state.lyrics); saveState(); renderOutputs(); showToast("Kirill \u2192 Lotin o'girildi"); });
+        bind('btnCleanText', 'click', function () { if (!state.lyrics.trim()) return; undoLyricsBuf = state.lyrics; $('btnUndoLyrics').classList.remove('hidden'); state.lyrics = cleanUzbek(state.lyrics); saveState(); renderOutputs(); showToast('Imlo tozalandi'); });
+        bind('btnAutoTag', 'click', function () { if (!state.lyrics.trim()) return; undoLyricsBuf = state.lyrics; $('btnUndoLyrics').classList.remove('hidden'); state.lyrics = autoTag(state.lyrics); saveState(); renderOutputs(); showToast('Avto-teglash bajarildi'); });
+
+        var stc = $('sectionTagChips');
+        if (stc) {
+          stc.innerHTML = '';
+          SECTION_TAGS.forEach(function (tag) {
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'chip chip-sm'; b.textContent = tag;
+            b.addEventListener('click', function () {
+              var ta = $('lyricsInput'); if (!ta) return;
+              var s = typeof ta.selectionStart === 'number' ? ta.selectionStart : ta.value.length;
+              var e = typeof ta.selectionEnd === 'number' ? ta.selectionEnd : ta.value.length;
+              var ins = (s > 0 && ta.value[s - 1] !== '\n' ? '\n' : '') + tag + '\n';
+              ta.value = ta.value.slice(0, s) + ins + ta.value.slice(e);
+              state.lyrics = ta.value; saveState(); renderOutputs();
+            });
+            stc.appendChild(b);
+          });
+        }
+
+        bind('btnAddCustomStyle', 'click', function () {
+          var inp = $('customStyleInput'); if (!inp || !inp.value.trim()) return;
+          state.customStyles = uniqueArr(state.customStyles.concat([inp.value.trim()]));
+          inp.value = ''; saveState(); renderAll(); showToast("Uslub qo'shildi");
+        });
+
+        bind('bpmSlider', 'input', function (e) { state.bpm = parseInt(e.target.value, 10) || 120; state.presetId = ''; saveState(); renderOutputs(); var bb = $('bpmBadge'); if (bb) bb.textContent = state.bpm + ' BPM'; });
+        document.querySelectorAll('[data-bpm]').forEach(function (b) { b.addEventListener('click', function () { state.bpm = parseInt(b.getAttribute('data-bpm'), 10); state.presetId = ''; saveState(); renderAll(); }); });
+        bind('durationSlider', 'input', function (e) { state.duration = parseInt(e.target.value, 10) || 150; state.presetId = ''; saveState(); renderDurationSection(); renderOutputs(); });
+
+        function addCustomInst(mode) {
+          var inp = $('customInstInput'); if (!inp || !inp.value.trim()) return;
+          var uz = inp.value.trim(), key = uz.toLowerCase(), en = UZ_EN_INST_DICT[key] || key, id = 'custom_' + key.replace(/[^a-z0-9]+/g, '_');
+          if (!findInst(id)) state.customInstLib.push({ id: id, cat: 'modern', uz: uz, en: en });
+          if (mode === 'add') { state.exclInst = state.exclInst.filter(function (x) { return x !== id; }); if (state.activeInst.indexOf(id) === -1) state.activeInst.push(id); showToast(uz + " qo'shildi!"); }
+          else { state.activeInst = state.activeInst.filter(function (x) { return x !== id; }); if (state.exclInst.indexOf(id) === -1) state.exclInst.push(id); showToast(uz + ' taqiqlandi!'); }
+          inp.value = ''; saveState(); renderAll();
+        }
+        bind('btnAddCustomInst', 'click', function () { addCustomInst('add'); });
+        bind('btnExclCustomInst', 'click', function () { addCustomInst('excl'); });
+        bind('btnClearActiveInst', 'click', function () { state.activeInst = []; saveState(); renderAll(); });
+        bind('btnClearExclInst', 'click', function () { state.exclInst = []; saveState(); renderAll(); });
+
+        bind('btnApplyMod', 'click', function () { applySmartModification($('modInput').value); });
+        bind('btnInlineMod', 'click', function () { var inp = $('inlineModInput'); if (!inp) return; applySmartModification(inp.value); inp.value = ''; });
+        bind('btnResultVariant', 'click', function () { switchTab('uslub'); generateVariants(); });
+        bind('btnUndoMod', 'click', function () {
+          if (!undoModSnapshot) return;
+          Object.keys(undoModSnapshot).forEach(function (k) { state[k] = undoModSnapshot[k]; });
+          undoModSnapshot = null; $('modLog').classList.add('hidden'); saveState(); renderAll(); showToast("Oxirgi o'zgarish bekor qilindi");
+        });
+
+        bind('seamlessToggle', 'change', function (e) { state.seamless = e.target.checked; saveState(); renderOutputs(); });
+        bind('clearUzbekToggle', 'change', function (e) { state.clearUzbek = e.target.checked; saveState(); renderOutputs(); });
+        bind('limitBtn200', 'click', function () { state.styleLimit = 200; saveState(); renderOutputs(); });
+        bind('limitBtn1000', 'click', function () { state.styleLimit = 1000; saveState(); renderOutputs(); });
+        bind('manualExcludeInput', 'input', function (e) { state.manualExclude = e.target.value; saveState(); renderOutputs(); });
+
+        bind('btnSaveDraft', 'click', function () {
+          var all = loadDrafts(), draft = JSON.parse(JSON.stringify(state));
+          draft.id = Date.now(); draft.savedAt = new Date().toISOString();
+          all.unshift(draft); saveDrafts(all); renderDrafts(); showToast('Qoralama saqlandi!');
+        });
+        bind('btnExportJson', 'click', function () {
+          var all = loadDrafts(); if (!all.length) { showToast("Qoralama yo'q"); return; }
+          var blob = new Blob([JSON.stringify(all, null, 2)], { type: 'application/json' });
+          var u = URL.createObjectURL(blob), a = document.createElement('a');
+          a.href = u; a.download = 'suno-studiya-qoralamalar.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(u); }, 1000); showToast('.json fayl eksport qilindi!');
+        });
+        bind('importJsonFile', 'change', function (e) {
+          var f = e.target.files && e.target.files[0]; if (!f) return;
+          var r = new FileReader();
+          r.onload = function () {
+            try { var imp = JSON.parse(String(r.result || '[]')); if (!Array.isArray(imp)) throw new Error(); saveDrafts(imp.concat(loadDrafts())); renderDrafts(); showToast(imp.length + ' ta qoralama yuklandi!'); }
+            catch (err) { showToast("Noto'g'ri JSON fayl"); }
+          };
+          r.readAsText(f, 'UTF-8'); e.target.value = '';
+        });
+
+        bind('btnCopyTitle', 'click', function () { copyWithFallback(state.title, 'Title', 'title'); });
+        bind('btnCopyLyrics', 'click', function () { copyWithFallback(buildLyricsOutput(), 'Lyrics', 'lyrics'); });
+        bind('btnCopyStyle', 'click', function () { copyWithFallback(buildStylePrompt(), 'Style', 'style'); });
+        bind('btnCopyExclude', 'click', function () { copyWithFallback(buildExcludePrompt(), 'Exclude', 'exclude'); });
+        bind('btnCopyAndOpenSuno', 'click', function () {
+          var lyr = buildLyricsOutput();
+          if (lyr) { copySync(lyr); state.checklist.lyrics = true; renderChecklist(); showToast('Matn nusxalandi \u2014 Suno.com ochilmoqda!'); }
+        });
+        function sendPacketOnLinkClick() {
+          var url = buildSunoAutoUrl(); this.setAttribute('href', url);
+          var pkt = buildTransferPacket();
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') navigator.clipboard.writeText(pkt).catch(function () {});
+          else copySync(pkt);
+          showToast('Suno.com ochilmoqda!', false);
+        }
+        bind('btnAutoSendSuno', 'click', sendPacketOnLinkClick);
+        bind('btnModalSendSuno', 'click', sendPacketOnLinkClick);
+        bind('btnDownloadUserscript', 'click', function () {
+          var blob = new Blob([buildUserscriptCode()], { type: 'application/javascript;charset=utf-8' });
+          var u = URL.createObjectURL(blob), a = document.createElement('a');
+          a.href = u; a.download = 'suno-studiya-autofill.user.js'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(u); }, 1000); showToast('suno-studiya-autofill.user.js yuklandi!');
+        });
+        bind('btnCopyPacketOnly', 'click', function () { copyWithFallback(buildTransferPacket(), 'Avto-paket (JSON)'); });
+        bind('btnModalCopyPacket', 'click', function () { copyWithFallback(buildTransferPacket(), 'Avto-paket (JSON)'); });
+
+        function shareAllSettings() {
+          var full = 'TITLE:\n' + state.title + '\n\nSTYLE OF MUSIC:\n' + buildStylePrompt() + '\n\nEXCLUDE STYLES:\n' + buildExcludePrompt() + '\n\nLYRICS:\n' + buildLyricsOutput();
+          if (navigator.share && typeof navigator.share === 'function') navigator.share({ title: state.title || 'Suno Studiya', text: full }).catch(function () {});
+          else copyWithFallback(full, 'Barcha promtlar');
+        }
+        bind('btnSharePack', 'click', shareAllSettings); bind('btnModalShare', 'click', shareAllSettings);
+
+        bind('btnOpenAutoModal', 'click', function () { updateTransferArtifacts(true); $('autoTransferModal').classList.add('open'); });
+        bind('btnCloseAutoModal', 'click', function () { $('autoTransferModal').classList.remove('open'); });
+        bind('btnCloseAutoModal2', 'click', function () { $('autoTransferModal').classList.remove('open'); });
+        document.querySelectorAll('[data-trtab]').forEach(function (tb) {
+          tb.addEventListener('click', function () {
+            var target = tb.getAttribute('data-trtab');
+            document.querySelectorAll('[data-trtab]').forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-trtab') === target); });
+            ['bookmarklet', 'console', 'mobile'].forEach(function (p) { var el = $('trPanel-' + p); if (el) el.classList.toggle('hidden', p !== target); });
+            if (target === 'console') updateTransferArtifacts(true);
+          });
+        });
+        bind('bookmarkletLink', 'click', function (e) { e.preventDefault(); copyWithFallback(getUniversalBookmarkletCode(), "Xatcho'p kodi"); });
+        bind('btnCopyBookmarklet', 'click', function () { copyWithFallback(getUniversalBookmarkletCode(), "Xatcho'p kodi"); });
+        bind('btnCopyConsoleScript', 'click', function () { copyWithFallback(getConsoleScript(), 'Console skript (F12)'); });
+
+        function startSeqBar() { seqState.open = true; seqState.step = 0; $('autoTransferModal').classList.remove('open'); renderSeqBar(); }
+        bind('btnStartSeq', 'click', startSeqBar); bind('btnModalStartSeq', 'click', startSeqBar);
+        bind('btnCloseSeq', 'click', function () { seqState.open = false; renderSeqBar(); });
+        bind('btnSeqReset', 'click', function () { seqState.step = 0; state.checklist = { title: false, lyrics: false, style: false, exclude: false }; renderSeqBar(); });
+        document.querySelectorAll('#seqDots .seq-dot').forEach(function (dot) { dot.addEventListener('click', function () { seqState.step = parseInt(dot.getAttribute('data-seq'), 10) || 0; renderSeqBar(); }); });
+        bind('btnSeqCopyNext', 'click', function () {
+          var items = getSeqItems(), cur = items[seqState.step]; if (!cur) return;
+          if (!cur.text) showToast(cur.label + " bo'sh"); else copyWithFallback(cur.text, cur.label, cur.key);
+          seqState.step = (seqState.step + 1) % items.length; renderSeqBar();
+        });
+        bind('btnCopyAll', 'click', function () {
+          var full = 'TITLE:\n' + state.title + '\n\nSTYLE OF MUSIC:\n' + buildStylePrompt() + '\n\nEXCLUDE STYLES:\n' + buildExcludePrompt() + '\n\nLYRICS:\n' + buildLyricsOutput();
+          copyWithFallback(full, 'Barcha promtlar');
+        });
+        bind('btnCopySunoUrl', 'click', function () { copyWithFallback('https://suno.com/create', 'Suno.com havolasi'); });
+
+        bind('btnOpenGuide', 'click', function () { $('guideModal').classList.add('open'); });
+        bind('btnCloseGuide', 'click', function () { $('guideModal').classList.remove('open'); });
+        bind('btnCloseGuide2', 'click', function () { $('guideModal').classList.remove('open'); });
+        bind('btnClosePaste', 'click', function () { $('pasteModal').classList.remove('open'); });
+        bind('btnClosePaste2', 'click', function () { $('pasteModal').classList.remove('open'); });
+        bind('btnPasteReplace', 'click', function () {
+          var v = $('pasteModalText').value; if (!v.trim()) return;
+          if (state.lyrics) { undoLyricsBuf = state.lyrics; $('btnUndoLyrics').classList.remove('hidden'); }
+          state.lyrics = v; $('pasteModal').classList.remove('open'); saveState(); renderOutputs(); renderDurationSection(); showToast("She'r joylandi!");
+        });
+        bind('btnPasteAppend', 'click', function () {
+          var v = $('pasteModalText').value.trim(); if (!v) return;
+          if (state.lyrics) { undoLyricsBuf = state.lyrics; $('btnUndoLyrics').classList.remove('hidden'); }
+          state.lyrics = (state.lyrics ? state.lyrics.trim() + '\n\n' : '') + v;
+          $('pasteModal').classList.remove('open'); saveState(); renderOutputs(); renderDurationSection(); showToast("She'r qo'shildi!");
+        });
+        bind('btnCloseCopy', 'click', function () { $('copyModal').classList.remove('open'); });
+        bind('btnCloseCopy2', 'click', function () { $('copyModal').classList.remove('open'); });
+        bind('btnSelectCopy', 'click', function () { var ta = $('copyModalText'); if (!ta) return; ta.focus(); ta.select(); copySync(ta.value); showToast('Nusxalandi!'); });
+
+        function openDownloadModal() { $('downloadAppModal').classList.add('open'); }
+        bind('btnOpenDownload', 'click', openDownloadModal); bind('btnOpenDownloadTab', 'click', openDownloadModal);
+        bind('btnCloseDownload', 'click', function () { $('downloadAppModal').classList.remove('open'); });
+        bind('btnCloseDownload2', 'click', function () { $('downloadAppModal').classList.remove('open'); });
+        bind('btnDownloadIndexHtml', 'click', tryDownloadIndexHtml);
+        bind('btnShareIndexHtml', 'click', shareIndexHtmlFile);
+        bind('btnCopyFullHtml', 'click', function () { copyWithFallback(serializeCleanAppHtml(), "To'liq index.html kodi"); });
+        updateTransferArtifacts(false);
+      }
+
+      function init() {
+        try {
+          if (!safeStorage.check()) $('storageNotice').classList.remove('hidden');
+          var inFrame = false; try { inFrame = window.self !== window.top; } catch (fe) { inFrame = true; }
+          if (inFrame && $('iframeNotice')) $('iframeNotice').classList.remove('hidden');
+          if (inFrame && $('dlFrameWarning')) $('dlFrameWarning').classList.remove('hidden');
+          var t = safeStorage.get(KEY_THEME);
+          applyTheme(t === 'dark' || t === 'light' ? t : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+          loadState(); renderAll(); updatePanels(); bindEvents();
+        } catch (err) { showToast('Xatolik: ' + (err && err.message ? err.message : String(err))); }
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+      else init();
+    })();
+  </script>
+
+</body></html>
